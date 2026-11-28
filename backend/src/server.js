@@ -51,15 +51,34 @@ export function createTesterHttpServer({
 } = {}) {
   const captchaChallenges = new Map();
 
+  const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY ?? '';
+  const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY ?? '';
+  const turnstileEnabled = Boolean(turnstileSiteKey && turnstileSecretKey);
+
   function issueCaptcha() {
+    if (turnstileEnabled) return { provider: 'turnstile', siteKey: turnstileSiteKey };
     const a = 2 + Math.floor(Math.random() * 8);
     const b = 2 + Math.floor(Math.random() * 8);
     const challengeId = `captcha-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
     captchaChallenges.set(challengeId, { answer: String(a + b), expiresAt: Date.now() + 5 * 60000 });
-    return { challengeId, question: `What is ${a} + ${b}?` };
+    return { provider: 'math', challengeId, question: `What is ${a} + ${b}?` };
   }
 
-  function verifyCaptcha(body = {}) {
+  async function verifyCaptcha(body = {}) {
+    if (turnstileEnabled) {
+      if (!body.captchaToken) return false;
+      try {
+        const form = new URLSearchParams({ secret: turnstileSecretKey, response: String(body.captchaToken) });
+        const result = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: form,
+        }).then((r) => r.json());
+        return result.success === true;
+      } catch {
+        return false;
+      }
+    }
     const challenge = captchaChallenges.get(body.captchaId);
     if (!challenge) return false;
     captchaChallenges.delete(body.captchaId);
@@ -119,7 +138,7 @@ export function createTesterHttpServer({
       }
       if (method === 'POST' && path === '/tester/v1/register') {
         const body = await readJsonBody(request);
-        if (!verifyCaptcha(body)) {
+        if (!(await verifyCaptcha(body))) {
           sendJson(response, 400, { error: 'captcha verification failed' });
           return;
         }
@@ -128,7 +147,7 @@ export function createTesterHttpServer({
       }
       if (method === 'POST' && path === '/tester/v1/signin') {
         const body = await readJsonBody(request);
-        if (!verifyCaptcha(body)) {
+        if (!(await verifyCaptcha(body))) {
           sendJson(response, 400, { error: 'captcha verification failed' });
           return;
         }

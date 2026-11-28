@@ -233,10 +233,11 @@
           <label for="acceptTerms">I accept the <a href="terms.html" target="_blank" rel="noopener">Oruva Intents Tester Terms and Policy</a>, including testnet-only use with no real funds.</label>
         </div>
         <label for="regCaptchaAnswer" style="margin-top:12px">Security check: <span id="regCaptchaQuestion">Loading...</span></label>
-        <div class="key-row">
+        <div class="key-row" id="regCaptchaMathRow">
           <input id="regCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
           <button type="button" id="regCaptchaRefresh" class="secondary eye-btn">New question</button>
         </div>
+        <div id="regTurnstile"></div>
         <div class="actions">
           <button type="button" id="registerButton" class="wide">Register &amp; Generate Master Credentials</button>
         </div>
@@ -292,10 +293,11 @@
           <label for="rememberDevice">Remember this device</label>
         </div>
         <label for="signInCaptchaAnswer" style="margin-top:12px">Security check: <span id="signInCaptchaQuestion">Loading...</span></label>
-        <div class="key-row">
+        <div class="key-row" id="signInCaptchaMathRow">
           <input id="signInCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
           <button type="button" id="signInCaptchaRefresh" class="secondary eye-btn">New question</button>
         </div>
+        <div id="signInTurnstile"></div>
         <div class="actions">
           <button type="button" id="signInButton" class="wide">Sign In</button>
         </div>
@@ -646,7 +648,8 @@
       email: field('regEmail'),
       acceptTerms: true,
       captchaId: captchaState.reg.id,
-      captchaAnswer: field('regCaptchaAnswer')
+      captchaAnswer: field('regCaptchaAnswer'),
+      captchaToken: captchaState.reg.token
     }, 'Registration').then(function (account) {
       loadCaptcha('reg');
       if (!account) return;
@@ -660,7 +663,7 @@
   document.getElementById('signInButton').addEventListener('click', function () {
     var masterId = field('signInMasterId');
     var masterKey = document.getElementById('signInMasterKey').value;
-    gateCall('/v1/signin', { masterId: masterId, masterKey: masterKey, captchaId: captchaState.signin.id, captchaAnswer: field('signInCaptchaAnswer') }, 'Sign in').then(function (account) {
+    gateCall('/v1/signin', { masterId: masterId, masterKey: masterKey, captchaId: captchaState.signin.id, captchaAnswer: field('signInCaptchaAnswer'), captchaToken: captchaState.signin.token }, 'Sign in').then(function (account) {
       loadCaptcha('signin');
       if (!account) return;
       unlock(
@@ -671,11 +674,31 @@
     });
   });
 
-  var captchaState = { reg: { id: null }, signin: { id: null } };
+  var captchaState = { reg: { id: null, token: null }, signin: { id: null, token: null } };
   function loadCaptcha(which) {
     fetch(masterUrl() + '/v1/captcha').then(function (r) { return r.json(); }).then(function (data) {
+      var questionEl = document.getElementById(which === 'reg' ? 'regCaptchaQuestion' : 'signInCaptchaQuestion');
+      if (data.provider === 'turnstile') {
+        questionEl.textContent = 'complete the check below';
+        document.getElementById(which === 'reg' ? 'regCaptchaMathRow' : 'signInCaptchaMathRow').style.display = 'none';
+        var containerId = which === 'reg' ? 'regTurnstile' : 'signInTurnstile';
+        var renderWidget = function () {
+          window.turnstile.render('#' + containerId, {
+            sitekey: data.siteKey,
+            callback: function (token) { captchaState[which].token = token; },
+          });
+        };
+        if (window.turnstile) renderWidget();
+        else {
+          var script = document.createElement('script');
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+          script.onload = renderWidget;
+          document.head.appendChild(script);
+        }
+        return;
+      }
       captchaState[which].id = data.challengeId;
-      document.getElementById(which === 'reg' ? 'regCaptchaQuestion' : 'signInCaptchaQuestion').textContent = data.question;
+      questionEl.textContent = data.question;
       document.getElementById(which === 'reg' ? 'regCaptchaAnswer' : 'signInCaptchaAnswer').value = '';
     }).catch(function () {
       document.getElementById(which === 'reg' ? 'regCaptchaQuestion' : 'signInCaptchaQuestion').textContent = 'Unavailable, tap New question';

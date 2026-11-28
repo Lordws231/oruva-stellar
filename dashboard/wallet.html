@@ -68,6 +68,7 @@
       <label for="signInCaptchaAnswer">Security check: <span id="signInCaptchaQuestion">Loading...</span></label>
       <input id="signInCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
       <button type="button" id="signInCaptchaRefresh" class="wide secondary">New question</button>
+      <div id="signInTurnstile"></div>
       <button type="button" id="signInButton" class="wide">Sign In</button>
       <button type="button" id="passkeyButton" class="wide secondary">Continue with a passkey</button>
       <p class="hint">Passkey unlock uses your face, fingerprint or device passcode on this device. Your Master Key stays your account credential.</p>
@@ -86,6 +87,7 @@
       <label for="signUpCaptchaAnswer">Security check: <span id="signUpCaptchaQuestion">Loading...</span></label>
       <input id="signUpCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
       <button type="button" id="signUpCaptchaRefresh" class="wide secondary">New question</button>
+      <div id="signUpTurnstile"></div>
       <button type="button" id="signUpButton" class="wide">Sign up</button>
       <p class="hint">Already have an account? <a href="#" id="showSignIn">Sign in</a></p>
       <div class="details" id="signUpDetails" style="display:none"></div>
@@ -325,11 +327,32 @@
     });
   }
 
-  var captchaState = { signin: { id: null }, signup: { id: null } };
+  var captchaState = { signin: { id: null, token: null }, signup: { id: null, token: null } };
   function loadCaptcha(which) {
     fetch(API + '/captcha').then(function (r) { return r.json(); }).then(function (data) {
+      var questionEl = el(which === 'signin' ? 'signInCaptchaQuestion' : 'signUpCaptchaQuestion');
+      if (data.provider === 'turnstile') {
+        questionEl.textContent = 'complete the check below';
+        el(which === 'signin' ? 'signInCaptchaAnswer' : 'signUpCaptchaAnswer').style.display = 'none';
+        el(which === 'signin' ? 'signInCaptchaRefresh' : 'signUpCaptchaRefresh').style.display = 'none';
+        var containerId = which === 'signin' ? 'signInTurnstile' : 'signUpTurnstile';
+        var renderWidget = function () {
+          window.turnstile.render('#' + containerId, {
+            sitekey: data.siteKey,
+            callback: function (token) { captchaState[which].token = token; },
+          });
+        };
+        if (window.turnstile) renderWidget();
+        else {
+          var script = document.createElement('script');
+          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+          script.onload = renderWidget;
+          document.head.appendChild(script);
+        }
+        return;
+      }
       captchaState[which].id = data.challengeId;
-      el(which === 'signin' ? 'signInCaptchaQuestion' : 'signUpCaptchaQuestion').textContent = data.question;
+      questionEl.textContent = data.question;
       el(which === 'signin' ? 'signInCaptchaAnswer' : 'signUpCaptchaAnswer').value = '';
     }).catch(function () {
       el(which === 'signin' ? 'signInCaptchaQuestion' : 'signUpCaptchaQuestion').textContent = 'Unavailable, tap New question';
@@ -353,7 +376,7 @@
     var email = el('signUpEmail').value.trim();
     if (!name || !email) { el('signUpStatus').textContent = 'Enter your name and email.'; return; }
     if (!el('signUpTerms').checked) { el('signUpStatus').textContent = 'Accept the Tester Terms to continue.'; return; }
-    api('/register', 'POST', { businessName: name, email: email, acceptTerms: true, captchaId: captchaState.signup.id, captchaAnswer: el('signUpCaptchaAnswer').value.trim() }).then(function (account) {
+    api('/register', 'POST', { businessName: name, email: email, acceptTerms: true, captchaId: captchaState.signup.id, captchaAnswer: el('signUpCaptchaAnswer').value.trim(), captchaToken: captchaState.signup.token }).then(function (account) {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey }));
       showDetails('signUpDetails', 'Save these now. Your Master Key is shown once.\nMaster ID: ' + account.masterId + '\nMaster Key: ' + account.masterKey + '\nMaster URL: ' + account.masterUrl);
       return loadTokens().then(refresh);
@@ -371,7 +394,7 @@
     var masterId = el('masterId').value.trim();
     var masterKey = el('masterKey').value.trim();
     if (!masterId || !masterKey) { el('signInStatus').textContent = 'Enter your Master ID and Master Key.'; return; }
-    api('/signin', 'POST', { masterId: masterId, masterKey: masterKey, captchaId: captchaState.signin.id, captchaAnswer: el('signInCaptchaAnswer').value.trim() }).then(function () {
+    api('/signin', 'POST', { masterId: masterId, masterKey: masterKey, captchaId: captchaState.signin.id, captchaAnswer: el('signInCaptchaAnswer').value.trim(), captchaToken: captchaState.signin.token }).then(function () {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: masterId, masterKey: masterKey }));
       return loadTokens().then(refresh);
     }).then(function () {
