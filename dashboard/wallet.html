@@ -7,13 +7,13 @@
 <style>
   :root { color-scheme: light; --navy:#062a5e; --blue:#0057d9; --blue-dark:#0043ab; --sky:#dcebfb; --ink:#12263f; --muted:#5b6b82; --line:#d7e3f2; --bg:#eef4fc; --card:#fff; --green:#0a8a5f; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
   .topnav { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 22px; background:#f7fbff; border-bottom:1px solid var(--line); }
   .brand { font-size:1.3rem; font-weight:800; color:var(--navy); text-decoration:none; }
   .badge { background:var(--sky); color:var(--navy); border-radius:999px; padding:6px 12px; font-size:.82rem; font-weight:650; }
   .navlinks { margin-left:auto; display:flex; gap:14px; align-items:center; }
   .navlinks a { color:var(--blue); font-weight:650; text-decoration:none; }
-  main { max-width:860px; margin:0 auto; padding:24px 16px 40px; }
+  main { max-width:860px; margin:0 auto; padding:24px 16px 40px; flex:1 0 auto; width:100%; }
   .card { background:var(--card); border:1.5px solid #bcd4f5; border-radius:18px; padding:22px; box-shadow:0 14px 34px rgba(6,42,94,.09); margin-bottom:16px; }
   h1 { color:var(--navy); margin:0 0 8px; font-size:clamp(1.5rem,3.4vw,2.1rem); }
   h2 { color:var(--navy); margin:0 0 10px; font-size:1.2rem; }
@@ -35,7 +35,7 @@
   .ok { color:var(--green); font-weight:700; }
   html[data-auth="signup"] #signInCard { display: none; }
   html[data-auth="signup"] #signUpCard { display: block !important; }
-  footer { background:#dbe9fa; padding:16px 22px; color:var(--navy); font-weight:600; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  footer { background:#dbe9fa; padding:16px 22px; color:var(--navy); font-weight:600; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:auto; }
   footer a { color:var(--navy); }
 </style>
 </head>
