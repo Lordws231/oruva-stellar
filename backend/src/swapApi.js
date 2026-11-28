@@ -263,6 +263,16 @@ export function createSwapApi({
     };
   }
 
+  // Founder ramp policy (Nov 28, 2026): the ramp service limit starts
+  // from $0.5, so transactions below $0.5 in value are rejected.
+  function assertRampMinimum(amountMinor, token) {
+    const price = priceRational(token.symbol);
+    if (!price) return;
+    const scaled = amountMinor * price.num * 2n;
+    const threshold = price.den * 10n ** BigInt(token.decimals);
+    if (scaled < threshold) throw new Error('amount below minimum ramp limit of $0.5');
+  }
+
   function applyFees(grossOut, fees) {
     const feeAmount = (grossOut * BigInt(fees.totalFeeBps)) / 10000n;
     return { amountOut: grossOut - feeAmount, feeAmount };
@@ -342,6 +352,7 @@ export function createSwapApi({
           nativeSymbol: chain.nativeSymbol,
           cctp: chain.cctp,
         })),
+        minRampUsd: '0.5',
         tokens: TOKEN_CATALOG.map((token) => ({
           ...token,
           priceUsd: REFERENCE_PRICES_USD[token.symbol] ?? null,
@@ -400,6 +411,7 @@ export function createSwapApi({
       if (options.length === 0) throw new Error('no solver quote available');
       grossOut = BigInt(options[0].amountOut);
 
+      assertRampMinimum(amountIn, inToken);
       const fees = feeBpsFor(body, inToken, outToken);
       const { amountOut, feeAmount } = applyFees(grossOut, fees);
       const minAmountOut = (amountOut * BigInt(10000 - slippageTolerance)) / 10000n;
@@ -576,6 +588,7 @@ export function createSwapApi({
       if (amountIn > BigInt(maxWholeUnits) * 10n ** BigInt(inToken.decimals)) {
         throw new Error(`sandbox amount exceeds cap of ${maxWholeUnits} whole units`);
       }
+      assertRampMinimum(amountIn, inToken);
       const limitAmountOut = toMinor(body.limitAmountOut, 'limitAmountOut');
       const deadline = body.deadline
         ? new Date(body.deadline)

@@ -176,6 +176,14 @@ test('all-chain catalog quotes cross-chain pairs with route classification', asy
     }),
     /no solver route/,
   );
+
+  await assert.rejects(
+    api.quote({
+      ownerId: 'dev-4',
+      body: { dry: true, originAsset: XLM, destinationAsset: USDC, amount: '1000000' },
+    }),
+    /minimum ramp limit of \$0\.5/,
+  );
 });
 
 test('limit order partial fill then cancel refunds the remainder', () => {
