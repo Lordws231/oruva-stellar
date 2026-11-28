@@ -52,6 +52,7 @@ export const CHAINS = Object.freeze({
   xrp: { family: 'xrp', nativeSymbol: 'XRP', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
   tron: { family: 'tron', nativeSymbol: 'TRX', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
   ton: { family: 'ton', nativeSymbol: 'TON', nativeDecimals: 9, defaultDecimals: 9, cctp: false },
+  supra: { family: 'supra', nativeSymbol: 'SUPRA', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
 });
 
 const STABLE_SYMBOLS = new Set(['USDC', 'USDT', 'DAI', 'RLUSD', 'EURC']);
@@ -105,6 +106,7 @@ export const TOKEN_CATALOG = Object.freeze([
   catalogEntry('tron', 'USDT', 6),
   catalogEntry('ton', 'TON', 9),
   catalogEntry('ton', 'USDT', 6),
+  catalogEntry('supra', 'SUPRA', 8),
 ]);
 
 // Testnet reference prices in USD, used by the sandbox solver to
@@ -112,7 +114,7 @@ export const TOKEN_CATALOG = Object.freeze([
 // solver quotes, never from this table.
 const REFERENCE_PRICES_USD = {
   BTC: '97000', WBTC: '97000', ETH: '3400', SOL: '210', XLM: '0.12',
-  XRP: '2.4', TRX: '0.27', TON: '5.2', NEAR: '5', BNB: '680',
+  XRP: '2.4', TRX: '0.27', TON: '5.2', NEAR: '5', BNB: '680', SUPRA: '0.00011',
   AVAX: '38', POL: '0.45', LTC: '105', DOGE: '0.32', BCH: '460',
   ZEC: '45', USDC: '1', USDT: '1', DAI: '1', RLUSD: '1', EURC: '1.08',
 };
