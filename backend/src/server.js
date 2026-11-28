@@ -76,7 +76,7 @@ export function createTesterHttpServer({
         await servePage(response, 'wallet.html');
         return;
       }
-      if (method === 'GET' && (path === '/register' || path === '/signin')) {
+      if (method === 'GET' && (path === '/dev' || path === '/register' || path === '/signin')) {
         await servePage(response, 'index.html');
         return;
       }

@@ -43,7 +43,12 @@
     <span class="badge">Testnet Sandbox</span>
     <span class="badge">No real funds</span>
     <div class="navlinks">
-      <a href="/">Developers</a>
+      <label class="hint" for="accessSelect" style="margin:0">Access</label>
+      <select id="accessSelect" style="width:auto;padding:8px 10px;border-radius:10px;border:1px solid #b9c9de">
+        <option value="">Select access</option>
+        <option value="/dev">Developer</option>
+        <option value="/wallet">Wallet user</option>
+      </select>
       <a href="/docs.html">Docs</a>
     </div>
   </nav>
@@ -101,7 +106,7 @@
         <h2 style="margin-top:18px">Connect your AI agent</h2>
         <p class="hint">Give your AI agent scoped sandbox access with an API key from the developer site. It can quote, swap and check status on testnet, and it can never move real funds.</p>
         <div class="actions">
-          <a href="/" style="flex:1 1 160px"><button type="button" class="secondary" style="width:100%">Get an API key</button></a>
+          <a href="/dev" style="flex:1 1 160px"><button type="button" class="secondary" style="width:100%">Get an API key</button></a>
           <a href="/docs.html" style="flex:1 1 160px"><button type="button" class="secondary" style="width:100%">Agent quickstart</button></a>
         </div>
         <button type="button" id="createPasskey" class="wide secondary">Create a passkey for this device</button>
@@ -177,7 +182,7 @@
   </main>
   <footer>
     <span>&copy; 2026 Oruva Intents &middot; Built in Nigeria &middot; intents.oruva.com.ng</span>
-    <span><a href="/">Developer site</a> &middot; <a href="/terms.html">Terms</a></span>
+    <span><a href="/dev">Developer site</a> &middot; <a href="/terms.html">Terms</a></span>
   </footer>
 <script>
 (function () {
@@ -294,6 +299,9 @@
     });
   }
 
+  el('accessSelect').addEventListener('change', function () {
+    if (el('accessSelect').value) window.location.href = el('accessSelect').value;
+  });
   el('signInButton').addEventListener('click', function () {
     var masterId = el('masterId').value.trim();
     var masterKey = el('masterKey').value.trim();

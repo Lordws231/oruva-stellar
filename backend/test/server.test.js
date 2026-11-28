@@ -32,6 +32,11 @@ test('tester server serves health, dashboard and docs', async () => {
     const signin = await fetch(`${base}/signin`).then((r) => r.text());
     assert.match(signin, /Welcome back/);
 
+    const dev = await fetch(`${base}/dev`).then((r) => r.text());
+    assert.match(dev, /Select access/);
+    assert.match(dev, /Developer: access the API/);
+    assert.match(dev, /Wallet user: send, receive and swap/);
+
     const wallet = await fetch(`${base}/wallet`).then((r) => r.text());
     assert.match(wallet, /Send, receive and swap tokens/);
     assert.match(wallet, /Total balance/);

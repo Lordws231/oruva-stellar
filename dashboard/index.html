@@ -132,8 +132,12 @@
     <div class="navlinks">
       <a href="docs.html">Docs</a>
       <a href="#" data-view="home">Chains</a>
-      <a href="docs.html">Developers</a>
-      <a href="/wallet">Wallet</a>
+      <label class="hint" for="accessSelect" style="margin:0">Access</label>
+      <select id="accessSelect" class="access-select" style="width:auto;padding:8px 10px;border-radius:10px;border:1px solid #b9c9de">
+        <option value="">Select access</option>
+        <option value="/dev">Developer</option>
+        <option value="/wallet">Wallet user</option>
+      </select>
       <a href="#" data-view="signin" class="navbtn">Sign in</a>
       <a href="#" data-view="register" class="navbtn primary">Registration</a>
     </div>
@@ -148,6 +152,12 @@
           <a class="cta primary" href="#" data-view="register">Registration</a>
           <a class="cta" href="#" data-view="signin">Sign in</a>
         </div>
+        <label for="accessSelectHero" style="display:block;font-weight:650;margin:14px 0 5px">Choose how you use Oruva Intents</label>
+        <select id="accessSelectHero" class="access-select" style="width:100%;max-width:340px;padding:11px 12px;border-radius:10px;border:1px solid #b9c9de">
+          <option value="">Select access</option>
+          <option value="/dev">Developer: access the API</option>
+          <option value="/wallet">Wallet user: send, receive and swap</option>
+        </select>
         <div class="register-card">
           <strong>Register your Business, Organization, or Platform</strong>
           <div class="pill-row">
@@ -637,6 +647,12 @@
     el.addEventListener('click', function (event) {
       event.preventDefault();
       showView(el.getAttribute('data-view'));
+    });
+  });
+
+  document.querySelectorAll('.access-select').forEach(function (el) {
+    el.addEventListener('change', function () {
+      if (el.value) window.location.href = el.value;
     });
   });
 
