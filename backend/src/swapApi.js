@@ -238,14 +238,14 @@ export function createSwapApi({
     },
   });
 
+  // Founder fee policy (Nov 28, 2026): users are responsible for all fees
+  // (conversion, transaction and every other fee), and Oruva charges its own
+  // 10% platform fee on every transaction.
+  const PLATFORM_FEE_BPS = 1000;
+
   function feeBpsFor(request, inToken, outToken) {
-    const sameAssetRoute = inToken.symbol === outToken.symbol;
-    const stablePair = STABLE_SYMBOLS.has(inToken.symbol) && STABLE_SYMBOLS.has(outToken.symbol);
-    const platformMin = sameAssetRoute || stablePair ? 1 : 20;
-    let platform = platformMin;
     const app = [];
     if (Array.isArray(request.appFees) && request.appFees.length > 0) {
-      platform = Math.max(platformMin, Math.floor(20 / 2));
       for (const fee of request.appFees) {
         app.push({ recipient: fee.recipient, feeBps: Number(fee.feeBps ?? 0) });
       }
@@ -253,11 +253,13 @@ export function createSwapApi({
     const insured = request.insured ? 2 : 0;
     const appTotal = app.reduce((sum, fee) => sum + fee.feeBps, 0);
     return {
+      feePayer: 'user',
       protocolFeeBps,
-      platformFeeBps: platform,
+      platformFeeBps: PLATFORM_FEE_BPS,
+      platformFeePercent: 10,
       appFees: app,
       insuredFeeBps: insured,
-      totalFeeBps: protocolFeeBps + platform + appTotal + insured,
+      totalFeeBps: protocolFeeBps + PLATFORM_FEE_BPS + appTotal + insured,
     };
   }
 

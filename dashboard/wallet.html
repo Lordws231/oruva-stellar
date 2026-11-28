@@ -298,7 +298,8 @@
     if (q.amountIn !== undefined) lines.push('You pay: ' + whole(q.amountIn, q.originAsset) + ' ' + (tokenById[q.originAsset] ? tokenById[q.originAsset].symbol : q.originAsset));
     if (q.amountOut !== undefined) lines.push('You receive: ' + whole(q.amountOut, q.destinationAsset) + ' ' + (tokenById[q.destinationAsset] ? tokenById[q.destinationAsset].symbol : q.destinationAsset));
     if (q.route) lines.push('Route: ' + q.route);
-    if (q.fees && q.fees.totalBps !== undefined) lines.push('Total fees: ' + q.fees.totalBps + ' bps');
+    if (q.fees && q.fees.totalFeeBps !== undefined) lines.push('Total fees (paid by you): ' + (q.fees.totalFeeBps / 100) + '%');
+    if (q.fees && q.fees.platformFeePercent !== undefined) lines.push('Includes Oruva platform fee: ' + q.fees.platformFeePercent + '%');
     if (q.depositAddress) lines.push('Deposit address: ' + q.depositAddress);
     if (q.depositMemo) lines.push('Deposit memo: ' + q.depositMemo);
     return lines.join('\n');

@@ -84,11 +84,14 @@ amount, and USDT is never presented as native on XRPL.
 
 ## Fees
 
-Quotes itemize fees in basis points: protocol fee, platform fee
-(20 bps standard, 1 bp for stablecoin and same-asset routes),
-optional `appFees` distribution with a platform minimum, and an
-optional insured flag at 2 bps. The quote returns the total fee
-amount in the output asset. Sandbox refund and withdraw fees are 0.
+Users are responsible for all fees: conversion, transaction and
+every other fee. Oruva charges its own platform fee of 10% on
+every transaction. Quotes itemize fees in basis points: protocol
+fee, the 10% Oruva platform fee (1000 bps), optional `appFees`,
+and an optional insured flag at 2 bps. Every fee is charged to
+the user and deducted from the output amount; the quote returns
+the total fee amount in the output asset. Sandbox refund and
+withdraw fees are 0.
 
 ## Accounts and keys
 
