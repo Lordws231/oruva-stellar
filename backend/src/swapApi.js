@@ -53,6 +53,58 @@ export const CHAINS = Object.freeze({
   tron: { family: 'tron', nativeSymbol: 'TRX', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
   ton: { family: 'ton', nativeSymbol: 'TON', nativeDecimals: 9, defaultDecimals: 9, cctp: false },
   supra: { family: 'supra', nativeSymbol: 'SUPRA', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
+  aptos: { family: 'aptos', nativeSymbol: 'APT', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
+  sui: { family: 'sui', nativeSymbol: 'SUI', nativeDecimals: 9, defaultDecimals: 9, cctp: false },
+  cardano: { family: 'cardano', nativeSymbol: 'ADA', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
+  polkadot: { family: 'polkadot', nativeSymbol: 'DOT', nativeDecimals: 10, defaultDecimals: 10, cctp: false },
+  cosmos: { family: 'cosmos', nativeSymbol: 'ATOM', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
+  algorand: { family: 'algorand', nativeSymbol: 'ALGO', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
+  hedera: { family: 'hedera', nativeSymbol: 'HBAR', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
+  tezos: { family: 'tezos', nativeSymbol: 'XTZ', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
+  flow: { family: 'flow', nativeSymbol: 'FLOW', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
+  filecoin: { family: 'filecoin', nativeSymbol: 'FIL', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  icp: { family: 'icp', nativeSymbol: 'ICP', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
+  kaspa: { family: 'kaspa', nativeSymbol: 'KAS', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
+  sei: { family: 'sei', nativeSymbol: 'SEI', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
+  celestia: { family: 'celestia', nativeSymbol: 'TIA', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
+  vechain: { family: 'vechain', nativeSymbol: 'VET', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  theta: { family: 'theta', nativeSymbol: 'THETA', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  neo: { family: 'neo', nativeSymbol: 'NEO', nativeDecimals: 0, defaultDecimals: 8, cctp: false },
+  eos: { family: 'eos', nativeSymbol: 'EOS', nativeDecimals: 4, defaultDecimals: 4, cctp: false },
+  iota: { family: 'iota', nativeSymbol: 'IOTA', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
+  zilliqa: { family: 'zilliqa', nativeSymbol: 'ZIL', nativeDecimals: 12, defaultDecimals: 12, cctp: false },
+  terra: { family: 'terra', nativeSymbol: 'LUNA', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
+  mina: { family: 'mina', nativeSymbol: 'MINA', nativeDecimals: 9, defaultDecimals: 9, cctp: false },
+  arweave: { family: 'arweave', nativeSymbol: 'AR', nativeDecimals: 12, defaultDecimals: 12, cctp: false },
+  thorchain: { family: 'thorchain', nativeSymbol: 'RUNE', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
+  injective: { family: 'injective', nativeSymbol: 'INJ', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  axelar: { family: 'axelar', nativeSymbol: 'AXL', nativeDecimals: 6, defaultDecimals: 6, cctp: false },
+  oasis: { family: 'oasis', nativeSymbol: 'ROSE', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  conflux: { family: 'conflux', nativeSymbol: 'CFX', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  qtum: { family: 'qtum', nativeSymbol: 'QTUM', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
+  waves: { family: 'waves', nativeSymbol: 'WAVES', nativeDecimals: 8, defaultDecimals: 8, cctp: false },
+  ontology: { family: 'ontology', nativeSymbol: 'ONT', nativeDecimals: 9, defaultDecimals: 9, cctp: false },
+  multiversx: { family: 'multiversx', nativeSymbol: 'EGLD', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  radix: { family: 'radix', nativeSymbol: 'XRD', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  astar: { family: 'astar', nativeSymbol: 'ASTR', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  acala: { family: 'acala', nativeSymbol: 'ACA', nativeDecimals: 12, defaultDecimals: 12, cctp: false },
+  zksync: { family: 'evm', nativeSymbol: 'ETH', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  scroll: { family: 'evm', nativeSymbol: 'ETH', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  linea: { family: 'evm', nativeSymbol: 'ETH', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  blast: { family: 'evm', nativeSymbol: 'ETH', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  mantle: { family: 'evm', nativeSymbol: 'MNT', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  cronos: { family: 'evm', nativeSymbol: 'CRO', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  gnosis: { family: 'evm', nativeSymbol: 'XDAI', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  celo: { family: 'evm', nativeSymbol: 'CELO', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  moonbeam: { family: 'evm', nativeSymbol: 'GLMR', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  moonriver: { family: 'evm', nativeSymbol: 'MOVR', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  kava: { family: 'evm', nativeSymbol: 'KAVA', nativeDecimals: 6, defaultDecimals: 18, cctp: false },
+  harmony: { family: 'evm', nativeSymbol: 'ONE', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  metis: { family: 'evm', nativeSymbol: 'METIS', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  boba: { family: 'evm', nativeSymbol: 'ETH', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  aurora: { family: 'evm', nativeSymbol: 'ETH', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  immutable: { family: 'evm', nativeSymbol: 'IMX', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
+  skale: { family: 'evm', nativeSymbol: 'SKL', nativeDecimals: 18, defaultDecimals: 18, cctp: false },
 });
 
 const STABLE_SYMBOLS = new Set(['USDC', 'USDT', 'DAI', 'RLUSD', 'EURC']);
@@ -107,6 +159,58 @@ export const TOKEN_CATALOG = Object.freeze([
   catalogEntry('ton', 'TON', 9),
   catalogEntry('ton', 'USDT', 6),
   catalogEntry('supra', 'SUPRA', 8),
+  catalogEntry('aptos', 'APT', 8),
+  catalogEntry('sui', 'SUI', 9),
+  catalogEntry('cardano', 'ADA', 6),
+  catalogEntry('polkadot', 'DOT', 10),
+  catalogEntry('cosmos', 'ATOM', 6),
+  catalogEntry('algorand', 'ALGO', 6),
+  catalogEntry('hedera', 'HBAR', 8),
+  catalogEntry('tezos', 'XTZ', 6),
+  catalogEntry('flow', 'FLOW', 8),
+  catalogEntry('filecoin', 'FIL', 18),
+  catalogEntry('icp', 'ICP', 8),
+  catalogEntry('kaspa', 'KAS', 8),
+  catalogEntry('sei', 'SEI', 6),
+  catalogEntry('celestia', 'TIA', 6),
+  catalogEntry('vechain', 'VET', 18),
+  catalogEntry('theta', 'THETA', 18),
+  catalogEntry('neo', 'NEO', 0),
+  catalogEntry('eos', 'EOS', 4),
+  catalogEntry('iota', 'IOTA', 6),
+  catalogEntry('zilliqa', 'ZIL', 12),
+  catalogEntry('terra', 'LUNA', 6),
+  catalogEntry('mina', 'MINA', 9),
+  catalogEntry('arweave', 'AR', 12),
+  catalogEntry('thorchain', 'RUNE', 8),
+  catalogEntry('injective', 'INJ', 18),
+  catalogEntry('axelar', 'AXL', 6),
+  catalogEntry('oasis', 'ROSE', 18),
+  catalogEntry('conflux', 'CFX', 18),
+  catalogEntry('qtum', 'QTUM', 8),
+  catalogEntry('waves', 'WAVES', 8),
+  catalogEntry('ontology', 'ONT', 9),
+  catalogEntry('multiversx', 'EGLD', 18),
+  catalogEntry('radix', 'XRD', 18),
+  catalogEntry('astar', 'ASTR', 18),
+  catalogEntry('acala', 'ACA', 12),
+  catalogEntry('zksync', 'ETH', 18),
+  catalogEntry('scroll', 'ETH', 18),
+  catalogEntry('linea', 'ETH', 18),
+  catalogEntry('blast', 'ETH', 18),
+  catalogEntry('mantle', 'MNT', 18),
+  catalogEntry('cronos', 'CRO', 18),
+  catalogEntry('gnosis', 'XDAI', 18),
+  catalogEntry('celo', 'CELO', 18),
+  catalogEntry('moonbeam', 'GLMR', 18),
+  catalogEntry('moonriver', 'MOVR', 18),
+  catalogEntry('kava', 'KAVA', 6),
+  catalogEntry('harmony', 'ONE', 18),
+  catalogEntry('metis', 'METIS', 18),
+  catalogEntry('boba', 'ETH', 18),
+  catalogEntry('aurora', 'ETH', 18),
+  catalogEntry('immutable', 'IMX', 18),
+  catalogEntry('skale', 'SKL', 18),
 ]);
 
 // Testnet reference prices in USD, used by the sandbox solver to
@@ -115,6 +219,14 @@ export const TOKEN_CATALOG = Object.freeze([
 const REFERENCE_PRICES_USD = {
   BTC: '97000', WBTC: '97000', ETH: '3400', SOL: '210', XLM: '0.12',
   XRP: '2.4', TRX: '0.27', TON: '5.2', NEAR: '5', BNB: '680', SUPRA: '0.00011',
+  APT: '0.37', SUI: '0.65', ADA: '0.14', DOT: '0.63', ATOM: '1.18', ALGO: '0.078',
+  HBAR: '0.052', XTZ: '0.22', FLOW: '0.014', FIL: '0.51', ICP: '1.9', KAS: '0.026',
+  SEI: '0.037', TIA: '0.33', VET: '0.0047', THETA: '0.13', NEO: '1.47', EOS: '0.063',
+  IOTA: '0.032', ZIL: '0.00083', LUNA: '0.031', MINA: '0.04', AR: '2.18', RUNE: '0.57',
+  INJ: '6.25', AXL: '0.031', ROSE: '0.0042', CFX: '0.033', QTUM: '0.61', WAVES: '0.16',
+  ONT: '0.034', EGLD: '2.2', XRD: '0.00074', ASTR: '0.0044', ACA: '0.000042',
+  MNT: '0.39', CRO: '0.039', XDAI: '1', CELO: '0.058', GLMR: '0.0059', MOVR: '0.81',
+  KAVA: '0.027', ONE: '0.00091', METIS: '2.1', IMX: '0.09', SKL: '0.0027',
   AVAX: '38', POL: '0.45', LTC: '105', DOGE: '0.32', BCH: '460',
   ZEC: '45', USDC: '1', USDT: '1', DAI: '1', RLUSD: '1', EURC: '1.08',
 };
@@ -291,6 +403,16 @@ export function createSwapApi({
     }
   }
 
+  function assertSandboxCap(amountMinor, inToken) {
+    const price = priceRational(inToken.symbol);
+    if (!price) return;
+    const scaled = amountMinor * price.num;
+    const threshold = 1000n * price.den * 10n ** BigInt(inToken.decimals);
+    if (scaled > threshold) {
+      throw new Error('sandbox amount exceeds cap of $1000');
+    }
+  }
+
   function applyFees(grossOut, fees) {
     const feeAmount = (grossOut * BigInt(fees.totalFeeBps)) / 10000n;
     return { amountOut: grossOut - feeAmount, feeAmount };
@@ -391,7 +513,6 @@ export function createSwapApi({
       }
       const amount = toMinor(body.amount, 'amount');
       if (amount === 0n) throw new Error('amount must be positive');
-      const wholeCap = BigInt(maxWholeUnits) * 10n ** BigInt(inToken.decimals);
       ensureSolverLiquidity(inToken.assetId);
       ensureSolverLiquidity(outToken.assetId);
 
@@ -418,9 +539,7 @@ export function createSwapApi({
       } else {
         throw new Error(`unsupported swapType: ${swapType}`);
       }
-      if (amountIn > wholeCap) {
-        throw new Error(`sandbox amount exceeds cap of ${maxWholeUnits} whole units`);
-      }
+      assertSandboxCap(amountIn, inToken);
 
       const options = await relay.quote({
         originAsset: body.originAsset,
@@ -604,9 +723,7 @@ export function createSwapApi({
       tokenOf(body.destinationAsset);
       const amountIn = toMinor(body.amountIn, 'amountIn');
       if (amountIn === 0n) throw new Error('amountIn must be positive');
-      if (amountIn > BigInt(maxWholeUnits) * 10n ** BigInt(inToken.decimals)) {
-        throw new Error(`sandbox amount exceeds cap of ${maxWholeUnits} whole units`);
-      }
+      assertSandboxCap(amountIn, inToken);
       assertRampMinimum(amountIn, inToken, tokenOf(body.destinationAsset));
       const limitAmountOut = toMinor(body.limitAmountOut, 'limitAmountOut');
       const deadline = body.deadline
