@@ -184,6 +184,14 @@ test('all-chain catalog quotes cross-chain pairs with route classification', asy
     }),
     /minimum ramp limit of \$0\.5/,
   );
+
+  await assert.rejects(
+    api.quote({
+      ownerId: 'dev-4',
+      body: { dry: true, originAsset: 'arbitrum:DAI', destinationAsset: 'solana:SOL', amount: '1000000' },
+    }),
+    /minimum ramp limit of \$5 for this route/,
+  );
 });
 
 test('limit order partial fill then cancel refunds the remainder', () => {

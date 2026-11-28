@@ -264,13 +264,29 @@ export function createSwapApi({
   }
 
   // Founder ramp policy (Nov 28, 2026): the ramp service limit starts
-  // from $0.5, so transactions below $0.5 in value are rejected.
-  function assertRampMinimum(amountMinor, token) {
-    const price = priceRational(token.symbol);
+  // from $0.5 globally. Approved route exception: routes whose fixed
+  // network or solver costs make $0.5 impossible carry a $5 minimum
+  // (external routes, and CCTP routes touching Ethereum).
+  function rampMinimumUsd(inToken, outToken) {
+    const route = routeFor(inToken, outToken);
+    if (route === 'external-route-simulated') return 5;
+    if (route === 'cctp-testnet-route' && (inToken.chainId === 'ethereum' || outToken.chainId === 'ethereum')) return 5;
+    return 0.5;
+  }
+
+  function assertRampMinimum(amountMinor, inToken, outToken) {
+    const price = priceRational(inToken.symbol);
     if (!price) return;
-    const scaled = amountMinor * price.num * 2n;
-    const threshold = price.den * 10n ** BigInt(token.decimals);
-    if (scaled < threshold) throw new Error('amount below minimum ramp limit of $0.5');
+    const minUsd = rampMinimumUsd(inToken, outToken);
+    const minNum = minUsd === 5 ? 5n : 1n;
+    const minDen = minUsd === 5 ? 1n : 2n;
+    const scaled = amountMinor * price.num * minDen;
+    const threshold = minNum * price.den * 10n ** BigInt(inToken.decimals);
+    if (scaled < threshold) {
+      throw new Error(minUsd === 5
+        ? 'amount below minimum ramp limit of $5 for this route'
+        : 'amount below minimum ramp limit of $0.5');
+    }
   }
 
   function applyFees(grossOut, fees) {
@@ -353,6 +369,7 @@ export function createSwapApi({
           cctp: chain.cctp,
         })),
         minRampUsd: '0.5',
+        routeMinimums: { defaultUsd: '0.5', externalRouteUsd: '5', ethereumCctpUsd: '5' },
         tokens: TOKEN_CATALOG.map((token) => ({
           ...token,
           priceUsd: REFERENCE_PRICES_USD[token.symbol] ?? null,
@@ -411,7 +428,7 @@ export function createSwapApi({
       if (options.length === 0) throw new Error('no solver quote available');
       grossOut = BigInt(options[0].amountOut);
 
-      assertRampMinimum(amountIn, inToken);
+      assertRampMinimum(amountIn, inToken, outToken);
       const fees = feeBpsFor(body, inToken, outToken);
       const { amountOut, feeAmount } = applyFees(grossOut, fees);
       const minAmountOut = (amountOut * BigInt(10000 - slippageTolerance)) / 10000n;
@@ -588,7 +605,7 @@ export function createSwapApi({
       if (amountIn > BigInt(maxWholeUnits) * 10n ** BigInt(inToken.decimals)) {
         throw new Error(`sandbox amount exceeds cap of ${maxWholeUnits} whole units`);
       }
-      assertRampMinimum(amountIn, inToken);
+      assertRampMinimum(amountIn, inToken, tokenOf(body.destinationAsset));
       const limitAmountOut = toMinor(body.limitAmountOut, 'limitAmountOut');
       const deadline = body.deadline
         ? new Date(body.deadline)
