@@ -2,7 +2,7 @@
 
 Five minutes from zero to a settled testnet intent in the sandbox. Everything here is testnet and simulated: no real funds move.
 
-Public sandbox base: `https://intents.oruva.com.ng`. Developers use the developer page at `/dev` for API access, registration, keys and the dashboard; wallet users use `/wallet` to send, receive and swap. Docs are at `/docs.html`. Set `BASE=https://intents.oruva.com.ng` for the commands below.
+Public sandbox base: `https://intents.oruva.com.ng`. The root is the landing and direction page: users sign up or sign in as wallet users, and developers sign up or sign in for API access. Developers use the developer page at `/dev` for registration, keys and the dashboard; wallet users use `/wallet` to send, receive and swap. Docs are at `/docs.html`. Set `BASE=https://intents.oruva.com.ng` for the commands below.
 
 ## 1. Register and get your master credentials
 

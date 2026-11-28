@@ -64,7 +64,11 @@ export function createTesterHttpServer({
         sendJson(response, 204, {});
         return;
       }
-      if (method === 'GET' && (path === '/' || path === '/index.html')) {
+      if (method === 'GET' && path === '/') {
+        await servePage(response, 'landing.html');
+        return;
+      }
+      if (method === 'GET' && path === '/index.html') {
         await servePage(response, 'index.html');
         return;
       }

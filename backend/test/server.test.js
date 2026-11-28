@@ -21,9 +21,10 @@ test('tester server serves health, dashboard and docs', async () => {
 
     const home = await fetch(`${base}/`).then((r) => r.text());
     assert.match(home, /State your outcome/);
-    assert.match(home, /Register for Oruva Intents/);
-    assert.match(home, /Sign in to Oruva Intents/);
-    assert.match(home, /Master Key/);
+    assert.match(home, /For Users/);
+    assert.match(home, /For Developers/);
+    assert.match(home, /Sign up/);
+    assert.match(home, /Sign in/);
     assert.match(home, /2026 Oruva Intents/);
     assert.equal(home.includes('—'), false);
 
@@ -39,6 +40,7 @@ test('tester server serves health, dashboard and docs', async () => {
 
     const wallet = await fetch(`${base}/wallet`).then((r) => r.text());
     assert.match(wallet, /Send, receive and swap tokens/);
+    assert.match(wallet, /Create your wallet account/);
     assert.match(wallet, /Total balance/);
     assert.match(wallet, /Universal|Send any token/);
     assert.equal(wallet.includes('—'), false);

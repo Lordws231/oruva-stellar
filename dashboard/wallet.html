@@ -63,8 +63,22 @@
       <button type="button" id="signInButton" class="wide">Sign In</button>
       <button type="button" id="passkeyButton" class="wide secondary">Continue with a passkey</button>
       <p class="hint">Passkey unlock uses your face, fingerprint or device passcode on this device. Your Master Key stays your account credential.</p>
-      <p class="hint">New here? <a href="/register">Register on the developer site</a> to get your Master ID, Master Key and Master URL. Testnet sandbox only: no real funds move.</p>
+      <p class="hint">New here? <a href="#signup" id="showSignUp">Create your wallet account</a>. Testnet sandbox only: no real funds move.</p>
       <p class="hint" id="signInStatus"></p>
+    </div>
+
+    <div class="card" id="signUpCard" style="display:none">
+      <h1>Create your wallet account</h1>
+      <p>Sign up as a user to send, receive and swap testnet tokens. Oruva issues your Master ID and Master Key when you register.</p>
+      <label for="signUpName">Full name</label>
+      <input id="signUpName" type="text" placeholder="Your name" autocomplete="off">
+      <label for="signUpEmail">Email</label>
+      <input id="signUpEmail" type="email" placeholder="you@example.com" autocomplete="off">
+      <label style="font-weight:500"><input id="signUpTerms" type="checkbox" style="width:auto"> I accept the <a href="/terms.html">Oruva Intents Tester Terms and Policy</a></label>
+      <button type="button" id="signUpButton" class="wide">Sign up</button>
+      <p class="hint">Already have an account? <a href="#" id="showSignIn">Sign in</a></p>
+      <div class="details" id="signUpDetails" style="display:none"></div>
+      <p class="hint" id="signUpStatus"></p>
     </div>
 
     <div id="walletMain" style="display:none">
@@ -299,6 +313,28 @@
     });
   }
 
+  function showAuth(signUp) {
+    el('signInCard').style.display = signUp ? 'none' : '';
+    el('signUpCard').style.display = signUp ? '' : 'none';
+  }
+  el('showSignUp').addEventListener('click', function (e) { e.preventDefault(); showAuth(true); });
+  el('showSignIn').addEventListener('click', function (e) { e.preventDefault(); showAuth(false); });
+  el('signUpButton').addEventListener('click', function () {
+    var name = el('signUpName').value.trim();
+    var email = el('signUpEmail').value.trim();
+    if (!name || !email) { el('signUpStatus').textContent = 'Enter your name and email.'; return; }
+    if (!el('signUpTerms').checked) { el('signUpStatus').textContent = 'Accept the Tester Terms to continue.'; return; }
+    api('/register', 'POST', { businessName: name, email: email, acceptTerms: true }).then(function (account) {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey }));
+      showDetails('signUpDetails', 'Save these now. Your Master Key is shown once.\nMaster ID: ' + account.masterId + '\nMaster Key: ' + account.masterKey + '\nMaster URL: ' + account.masterUrl);
+      return loadTokens().then(refresh);
+    }).then(function () {
+      el('signUpCard').style.display = 'none';
+      el('walletMain').style.display = '';
+      showTab('home');
+    }).catch(function (e) { el('signUpStatus').textContent = 'Sign up failed: ' + e.message; });
+  });
+  if (window.location.hash === '#signup') showAuth(true);
   el('accessSelect').addEventListener('change', function () {
     if (el('accessSelect').value) window.location.href = el('accessSelect').value;
   });
