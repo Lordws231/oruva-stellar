@@ -321,6 +321,7 @@
 
   function showAuth(signUp) {
     document.documentElement.dataset.auth = signUp ? 'signup' : 'signin';
+    window.history.replaceState(null, '', signUp ? '#signup' : window.location.pathname);
     el('signInCard').style.display = signUp ? 'none' : 'block';
     el('signUpCard').style.display = signUp ? 'block' : 'none';
   }

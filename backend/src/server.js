@@ -84,6 +84,10 @@ export function createTesterHttpServer({
         await servePage(response, 'index.html');
         return;
       }
+      if (method === 'GET' && path === '/status') {
+        await servePage(response, 'status.html');
+        return;
+      }
       if (method === 'GET' && path === '/terms.html') {
         await servePage(response, 'terms.html');
         return;

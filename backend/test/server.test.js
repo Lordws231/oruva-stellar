@@ -46,6 +46,9 @@ test('tester server serves health, dashboard and docs', async () => {
     assert.match(wallet, /Universal|Send any token/);
     assert.equal(wallet.includes('—'), false);
 
+    const status = await fetch(`${base}/status`).then((r) => r.text());
+    assert.match(status, /Service status/);
+
     const terms = await fetch(`${base}/terms.html`).then((r) => r.text());
     assert.match(terms, /Tester Terms and Policy/);
 

@@ -139,12 +139,12 @@
 </script>
 <body class="locked">
   <nav class="topnav">
-    <a class="brand" href="#" data-view="home"><svg class="brandmark" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="none" stroke="#0057d9" stroke-width="3"/><circle cx="32" cy="4" r="3.5" fill="#0057d9"/><circle cx="56" cy="18" r="3.5" fill="#0057d9"/><circle cx="56" cy="46" r="3.5" fill="#0057d9"/><circle cx="32" cy="60" r="3.5" fill="#0057d9"/><circle cx="8" cy="46" r="3.5" fill="#0057d9"/><circle cx="8" cy="18" r="3.5" fill="#0057d9"/><path d="M32 22 L36 30 L44 32 L36 34 L32 42 L28 34 L20 32 L28 30 Z" fill="#0057d9"/></svg><span class="brandname">Oruva<br>Intents</span></a>
+    <a class="brand" href="/"><svg class="brandmark" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="none" stroke="#0057d9" stroke-width="3"/><circle cx="32" cy="4" r="3.5" fill="#0057d9"/><circle cx="56" cy="18" r="3.5" fill="#0057d9"/><circle cx="56" cy="46" r="3.5" fill="#0057d9"/><circle cx="32" cy="60" r="3.5" fill="#0057d9"/><circle cx="8" cy="46" r="3.5" fill="#0057d9"/><circle cx="8" cy="18" r="3.5" fill="#0057d9"/><path d="M32 22 L36 30 L44 32 L36 34 L32 42 L28 34 L20 32 L28 30 Z" fill="#0057d9"/></svg><span class="brandname">Oruva<br>Intents</span></a>
     <span class="brandpill">Stellar-native &middot; Nigerian-built</span>
     <span class="brandpill">Stellar Testnet Sandbox</span>
     <div class="navlinks">
       <a href="docs.html">Docs</a>
-      <a href="#" data-view="home">Chains</a>
+      <a href="#chains" id="chainsLink">Chains</a>
       <label class="hint" for="accessSelect" style="margin:0">Access</label>
       <select id="accessSelect" class="access-select" style="width:auto;padding:8px 10px;border-radius:10px;border:1px solid #b9c9de">
         <option value="">Select access</option>
@@ -242,7 +242,7 @@
         <div class="step"><div class="step-icon">1</div><div><h3>Declare your Intent</h3><p>User states the desired outcome. e.g. Swap 1000 USDC on Ethereum to XLM on Stellar.</p></div></div>
         <div class="step"><div class="step-icon">2</div><div><h3>Solvers Compete</h3><p>Registered solvers submit quotes. Best price &amp; route is selected in seconds.</p></div></div>
         <div class="step"><div class="step-icon">3</div><div><h3>Verified Settlement</h3><p>Settlement is executed &amp; verified on-chain. Funds delivered to destination chain.</p></div></div>
-        <div class="chains-box">
+        <div class="chains-box" id="chains">
           <h3>Supported Chains</h3>
           <div class="pill-row">
             <span class="pill">Stellar</span><span class="pill">EVM Chains</span><span class="pill">Bitcoin</span><span class="pill">Solana</span><span class="pill">NEAR</span><span class="pill">XRP</span><span class="pill">TRON</span><span class="pill">TON</span>
@@ -290,7 +290,7 @@
           <button type="button" id="signInButton" class="wide">Sign In</button>
         </div>
         <p class="center-link">Don't have credentials?<br><a href="#" data-view="register"><strong>Register your platform</strong></a></p>
-        <p class="support-line">Need help? Contact support &middot; <a href="docs.html">Docs</a> &middot; Status Page</p>
+        <p class="support-line">Need help? <a href="mailto:admin@oruva.com.ng">Contact support</a> &middot; <a href="docs.html">Docs</a> &middot; <a href="/status">Status Page</a></p>
       </div>
     </div>
   </div>
@@ -463,7 +463,7 @@
   </main>
   <footer>
     <span>&copy; 2026 Oruva Intents &middot; Built in Nigeria &middot; intents.oruva.com.ng</span>
-    <span><a href="terms.html">Terms</a><a href="terms.html">Privacy</a><a href="tester/v1/health">Status</a><a href="https://github.com/Lordws231/oruva-stellar">GitHub</a></span>
+    <span><a href="terms.html">Terms</a><a href="terms.html#privacy">Privacy</a><a href="/status">Status</a><a href="https://github.com/Lordws231/oruva-stellar">GitHub</a></span>
   </footer>
 
 <script>
@@ -569,6 +569,10 @@
 
   function showView(name) {
     document.documentElement.dataset.view = name;
+    var paths = { home: '/dev', register: '/register', signin: '/signin', dashboard: '/dev' };
+    if (paths[name] && window.location.pathname !== paths[name]) {
+      window.history.pushState({ view: name }, '', paths[name]);
+    }
     ['home', 'register', 'signin', 'dashboard'].forEach(function (view) {
       var el = document.getElementById(view + 'View');
       if (el) el.style.display = view === name ? 'block' : 'none';
@@ -662,6 +666,18 @@
       event.preventDefault();
       showView(el.getAttribute('data-view'));
     });
+  });
+
+  document.getElementById('chainsLink').addEventListener('click', function (event) {
+    event.preventDefault();
+    showView('home');
+    var target = document.getElementById('chains');
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  window.addEventListener('popstate', function () {
+    var path = window.location.pathname;
+    showView(path.endsWith('/register') ? 'register' : path.endsWith('/signin') ? 'signin' : 'home');
   });
 
   document.querySelectorAll('.access-select').forEach(function (el) {

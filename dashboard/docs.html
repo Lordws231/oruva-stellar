@@ -7,7 +7,7 @@
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f6f5; color: #14201b; }
+  body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef4fc; color: #12263f; }
   main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-size: 1.5rem; margin: 0 0 8px; }
   h2 { font-size: 1.1rem; margin: 24px 0 8px; }
@@ -19,13 +19,21 @@
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
   table { border-collapse: collapse; width: 100%; }
   th, td { border: 1px solid #d7dedb; padding: 8px; text-align: left; vertical-align: top; }
-  a { color: #0b6b4f; }
+  a { color: #0057d9; }
 </style>
 </head>
 <body>
+<nav style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:14px 22px;background:#f7fbff;border-bottom:1px solid #d7e3f2">
+  <a href="/" style="font-weight:800;color:#062a5e;text-decoration:none">Oruva Intents</a>
+  <span style="margin-left:auto;display:flex;gap:14px">
+    <a href="/wallet">Wallet</a>
+    <a href="/dev">Developers</a>
+    <a href="/status">Status</a>
+  </span>
+</nav>
 <main>
   <h1>Oruva Intents Tester Docs</h1>
-  <p>Use and test Oruva Intents on Stellar testnet. Back to the <a href="index.html">developer dashboard</a>.</p>
+  <p>Use and test Oruva Intents on Stellar testnet. Back to the <a href="/dev">developer page</a>, open the <a href="/wallet">wallet</a>, or return to the <a href="/">landing page</a>.</p>
 
   <div class="notice" role="note">
     <strong>Sandbox and testnet only</strong>
@@ -82,9 +90,13 @@ curl -X POST "$BASE/tester/v1/intents/&lt;intentId&gt;/simulate-fill" \
 
   <section>
     <h2>SDK and evidence</h2>
-    <p>The TypeScript SDK offers <code>createTesterClient({ baseUrl, apiKey })</code> with quote, submit, status, refund, simulateFill and resetSandbox. Full markdown reference: <code>docs/tester-api.md</code> and <code>docs/developer-quickstart.md</code> in the repository.</p>
+    <p>The TypeScript SDK offers <code>createTesterClient({ baseUrl, apiKey })</code> with quote, submit, status, refund, simulateFill and resetSandbox. Full markdown reference: <a href="https://github.com/Lordws231/oruva-stellar/blob/main/docs/tester-api.md">docs/tester-api.md</a> and <a href="https://github.com/Lordws231/oruva-stellar/blob/main/docs/developer-quickstart.md">docs/developer-quickstart.md</a> in the repository.</p>
     <p>Testnet bond escrow instance: <code>CAXOQEOG2UVT5DJZF76NMBIZRPPVIQOKPQTBP67OTYMV2MGED7AMJU6X</code>, with settle, refund and slash evidence in <code>docs/oruva-stellar-intents.md</code>.</p>
   </section>
 </main>
+<footer style="background:#dbe9fa;padding:16px 22px;color:#062a5e;font-weight:600;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+  <span>&copy; 2026 Oruva Intents &middot; intents.oruva.com.ng</span>
+  <span><a href="/terms.html">Terms</a> &middot; <a href="/status">Status</a></span>
+</footer>
 </body>
 </html>
