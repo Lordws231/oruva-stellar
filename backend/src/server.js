@@ -49,6 +49,23 @@ export function createTesterHttpServer({
   api = createTesterApi(),
   dashboardDir = DEFAULT_DASHBOARD_DIR,
 } = {}) {
+  const captchaChallenges = new Map();
+
+  function issueCaptcha() {
+    const a = 2 + Math.floor(Math.random() * 8);
+    const b = 2 + Math.floor(Math.random() * 8);
+    const challengeId = `captcha-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+    captchaChallenges.set(challengeId, { answer: String(a + b), expiresAt: Date.now() + 5 * 60000 });
+    return { challengeId, question: `What is ${a} + ${b}?` };
+  }
+
+  function verifyCaptcha(body = {}) {
+    const challenge = captchaChallenges.get(body.captchaId);
+    if (!challenge) return false;
+    captchaChallenges.delete(body.captchaId);
+    if (challenge.expiresAt < Date.now()) return false;
+    return String(body.captchaAnswer ?? '').trim() === challenge.answer;
+  }
   async function servePage(response, fileName) {
     const html = await readFile(join(dashboardDir, fileName), 'utf8');
     sendHtml(response, html);
@@ -96,12 +113,26 @@ export function createTesterHttpServer({
         sendJson(response, 200, api.health());
         return;
       }
+      if (method === 'GET' && path === '/tester/v1/captcha') {
+        sendJson(response, 200, issueCaptcha());
+        return;
+      }
       if (method === 'POST' && path === '/tester/v1/register') {
-        sendJson(response, 201, api.register({ body: await readJsonBody(request) }));
+        const body = await readJsonBody(request);
+        if (!verifyCaptcha(body)) {
+          sendJson(response, 400, { error: 'captcha verification failed' });
+          return;
+        }
+        sendJson(response, 201, api.register({ body }));
         return;
       }
       if (method === 'POST' && path === '/tester/v1/signin') {
-        sendJson(response, 200, api.signIn({ body: await readJsonBody(request) }));
+        const body = await readJsonBody(request);
+        if (!verifyCaptcha(body)) {
+          sendJson(response, 400, { error: 'captcha verification failed' });
+          return;
+        }
+        sendJson(response, 200, api.signIn({ body }));
         return;
       }
       if (method === 'POST' && path === '/tester/v1/account/keys') {

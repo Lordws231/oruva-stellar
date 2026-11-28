@@ -232,6 +232,11 @@
           <input id="acceptTerms" type="checkbox">
           <label for="acceptTerms">I accept the <a href="terms.html" target="_blank" rel="noopener">Oruva Intents Tester Terms and Policy</a>, including testnet-only use with no real funds.</label>
         </div>
+        <label for="regCaptchaAnswer" style="margin-top:12px">Security check: <span id="regCaptchaQuestion">Loading...</span></label>
+        <div class="key-row">
+          <input id="regCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
+          <button type="button" id="regCaptchaRefresh" class="secondary eye-btn">New question</button>
+        </div>
         <div class="actions">
           <button type="button" id="registerButton" class="wide">Register &amp; Generate Master Credentials</button>
         </div>
@@ -285,6 +290,11 @@
         <div class="checkrow">
           <input id="rememberDevice" type="checkbox">
           <label for="rememberDevice">Remember this device</label>
+        </div>
+        <label for="signInCaptchaAnswer" style="margin-top:12px">Security check: <span id="signInCaptchaQuestion">Loading...</span></label>
+        <div class="key-row">
+          <input id="signInCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
+          <button type="button" id="signInCaptchaRefresh" class="secondary eye-btn">New question</button>
         </div>
         <div class="actions">
           <button type="button" id="signInButton" class="wide">Sign In</button>
@@ -634,8 +644,11 @@
     gateCall('/v1/register', {
       businessName: field('regName'),
       email: field('regEmail'),
-      acceptTerms: true
+      acceptTerms: true,
+      captchaId: captchaState.reg.id,
+      captchaAnswer: field('regCaptchaAnswer')
     }, 'Registration').then(function (account) {
+      loadCaptcha('reg');
       if (!account) return;
       unlock(
         { masterId: account.masterId, masterKey: account.masterKey, masterUrl: account.masterUrl },
@@ -647,7 +660,8 @@
   document.getElementById('signInButton').addEventListener('click', function () {
     var masterId = field('signInMasterId');
     var masterKey = document.getElementById('signInMasterKey').value;
-    gateCall('/v1/signin', { masterId: masterId, masterKey: masterKey }, 'Sign in').then(function (account) {
+    gateCall('/v1/signin', { masterId: masterId, masterKey: masterKey, captchaId: captchaState.signin.id, captchaAnswer: field('signInCaptchaAnswer') }, 'Sign in').then(function (account) {
+      loadCaptcha('signin');
       if (!account) return;
       unlock(
         { masterId: account.masterId, masterKey: masterKey, masterUrl: account.masterUrl },
@@ -656,6 +670,21 @@
       );
     });
   });
+
+  var captchaState = { reg: { id: null }, signin: { id: null } };
+  function loadCaptcha(which) {
+    fetch(masterUrl() + '/v1/captcha').then(function (r) { return r.json(); }).then(function (data) {
+      captchaState[which].id = data.challengeId;
+      document.getElementById(which === 'reg' ? 'regCaptchaQuestion' : 'signInCaptchaQuestion').textContent = data.question;
+      document.getElementById(which === 'reg' ? 'regCaptchaAnswer' : 'signInCaptchaAnswer').value = '';
+    }).catch(function () {
+      document.getElementById(which === 'reg' ? 'regCaptchaQuestion' : 'signInCaptchaQuestion').textContent = 'Unavailable, tap New question';
+    });
+  }
+  document.getElementById('regCaptchaRefresh').addEventListener('click', function () { loadCaptcha('reg'); });
+  document.getElementById('signInCaptchaRefresh').addEventListener('click', function () { loadCaptcha('signin'); });
+  loadCaptcha('reg');
+  loadCaptcha('signin');
 
   document.getElementById('signOutButton').addEventListener('click', function () {
     lock('Signed out. Register or sign in to use the platform.');

@@ -69,10 +69,16 @@ test('tester server runs the full sandbox flow over HTTP', async () => {
     });
     assert.equal(rejected.status, 400);
 
+    async function solveCaptcha() {
+      const challenge = await fetch(`${base}/tester/v1/captcha`).then((r) => r.json());
+      const match = /(\d+) \+ (\d+)/.exec(challenge.question);
+      return { captchaId: challenge.challengeId, captchaAnswer: String(Number(match[1]) + Number(match[2])) };
+    }
+
     const account = await fetch(`${base}/tester/v1/register`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Http Dev', email: 'http@example.com', acceptTerms: true }),
+      body: JSON.stringify({ name: 'Http Dev', email: 'http@example.com', acceptTerms: true, ...(await solveCaptcha()) }),
     }).then((r) => r.json());
     assert.ok(account.masterId.startsWith('oruva-dev-'));
     assert.ok(account.masterKey.startsWith('oruva_test_'));
@@ -80,7 +86,7 @@ test('tester server runs the full sandbox flow over HTTP', async () => {
     const signedIn = await fetch(`${base}/tester/v1/signin`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey }),
+      body: JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey, ...(await solveCaptcha()) }),
     }).then((r) => r.json());
     assert.equal(signedIn.ok, true);
 

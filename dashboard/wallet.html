@@ -65,6 +65,9 @@
       <input id="masterId" type="text" placeholder="oruva-dev-..." autocomplete="off">
       <label for="masterKey">Master Key</label>
       <input id="masterKey" type="password" placeholder="oruva_test_..." autocomplete="off">
+      <label for="signInCaptchaAnswer">Security check: <span id="signInCaptchaQuestion">Loading...</span></label>
+      <input id="signInCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
+      <button type="button" id="signInCaptchaRefresh" class="wide secondary">New question</button>
       <button type="button" id="signInButton" class="wide">Sign In</button>
       <button type="button" id="passkeyButton" class="wide secondary">Continue with a passkey</button>
       <p class="hint">Passkey unlock uses your face, fingerprint or device passcode on this device. Your Master Key stays your account credential.</p>
@@ -80,6 +83,9 @@
       <label for="signUpEmail">Email</label>
       <input id="signUpEmail" type="email" placeholder="you@example.com" autocomplete="off">
       <label style="font-weight:500"><input id="signUpTerms" type="checkbox" style="width:auto"> I accept the <a href="/terms.html">Oruva Intents Tester Terms and Policy</a></label>
+      <label for="signUpCaptchaAnswer">Security check: <span id="signUpCaptchaQuestion">Loading...</span></label>
+      <input id="signUpCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
+      <button type="button" id="signUpCaptchaRefresh" class="wide secondary">New question</button>
       <button type="button" id="signUpButton" class="wide">Sign up</button>
       <p class="hint">Already have an account? <a href="#" id="showSignIn">Sign in</a></p>
       <div class="details" id="signUpDetails" style="display:none"></div>
@@ -319,6 +325,21 @@
     });
   }
 
+  var captchaState = { signin: { id: null }, signup: { id: null } };
+  function loadCaptcha(which) {
+    fetch(API + '/captcha').then(function (r) { return r.json(); }).then(function (data) {
+      captchaState[which].id = data.challengeId;
+      el(which === 'signin' ? 'signInCaptchaQuestion' : 'signUpCaptchaQuestion').textContent = data.question;
+      el(which === 'signin' ? 'signInCaptchaAnswer' : 'signUpCaptchaAnswer').value = '';
+    }).catch(function () {
+      el(which === 'signin' ? 'signInCaptchaQuestion' : 'signUpCaptchaQuestion').textContent = 'Unavailable, tap New question';
+    });
+  }
+  el('signInCaptchaRefresh').addEventListener('click', function () { loadCaptcha('signin'); });
+  el('signUpCaptchaRefresh').addEventListener('click', function () { loadCaptcha('signup'); });
+  loadCaptcha('signin');
+  loadCaptcha('signup');
+
   function showAuth(signUp) {
     document.documentElement.dataset.auth = signUp ? 'signup' : 'signin';
     window.history.replaceState(null, '', signUp ? '#signup' : window.location.pathname);
@@ -332,7 +353,7 @@
     var email = el('signUpEmail').value.trim();
     if (!name || !email) { el('signUpStatus').textContent = 'Enter your name and email.'; return; }
     if (!el('signUpTerms').checked) { el('signUpStatus').textContent = 'Accept the Tester Terms to continue.'; return; }
-    api('/register', 'POST', { businessName: name, email: email, acceptTerms: true }).then(function (account) {
+    api('/register', 'POST', { businessName: name, email: email, acceptTerms: true, captchaId: captchaState.signup.id, captchaAnswer: el('signUpCaptchaAnswer').value.trim() }).then(function (account) {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey }));
       showDetails('signUpDetails', 'Save these now. Your Master Key is shown once.\nMaster ID: ' + account.masterId + '\nMaster Key: ' + account.masterKey + '\nMaster URL: ' + account.masterUrl);
       return loadTokens().then(refresh);
@@ -340,7 +361,7 @@
       el('signUpCard').style.display = 'none';
       el('walletMain').style.display = '';
       showTab('home');
-    }).catch(function (e) { el('signUpStatus').textContent = 'Sign up failed: ' + e.message; });
+    }).catch(function (e) { el('signUpStatus').textContent = 'Sign up failed: ' + e.message; loadCaptcha('signup'); });
   });
   if (window.location.hash === '#signup') showAuth(true);
   el('accessSelect').addEventListener('change', function () {
@@ -350,14 +371,17 @@
     var masterId = el('masterId').value.trim();
     var masterKey = el('masterKey').value.trim();
     if (!masterId || !masterKey) { el('signInStatus').textContent = 'Enter your Master ID and Master Key.'; return; }
-    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: masterId, masterKey: masterKey }));
-    loadTokens().then(refresh).then(function () {
+    api('/signin', 'POST', { masterId: masterId, masterKey: masterKey, captchaId: captchaState.signin.id, captchaAnswer: el('signInCaptchaAnswer').value.trim() }).then(function () {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: masterId, masterKey: masterKey }));
+      return loadTokens().then(refresh);
+    }).then(function () {
       el('signInCard').style.display = 'none';
       el('walletMain').style.display = '';
       showTab('home');
     }).catch(function (e) {
       sessionStorage.removeItem(SESSION_KEY);
       el('signInStatus').textContent = 'Sign in failed: ' + e.message;
+      loadCaptcha('signin');
     });
   });
   el('signOutButton').addEventListener('click', function () {
