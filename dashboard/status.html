@@ -7,18 +7,18 @@
 <style>
   :root { color-scheme: light; --navy:#062a5e; --blue:#0057d9; --sky:#dcebfb; --ink:#12263f; --muted:#5b6b82; --line:#d7e3f2; --bg:#eef4fc; --green:#0a8a5f; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
   .topnav { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 22px; background:#f7fbff; border-bottom:1px solid var(--line); }
   .brand { font-size:1.3rem; font-weight:800; color:var(--navy); text-decoration:none; }
   .navlinks { margin-left:auto; display:flex; gap:14px; }
   .navlinks a { color:var(--blue); font-weight:650; text-decoration:none; }
-  main { max-width:760px; margin:0 auto; padding:28px 16px 44px; }
+  main { max-width:760px; margin:0 auto; padding:28px 16px 44px; flex:1 0 auto; width:100%; }
   .card { background:#fff; border:1.5px solid #bcd4f5; border-radius:18px; padding:24px; box-shadow:0 14px 34px rgba(6,42,94,.09); }
   h1 { color:var(--navy); margin:0 0 10px; }
   .state { font-size:1.25rem; font-weight:800; color:var(--green); }
   .hint { color:var(--muted); font-size:.9rem; }
   pre { background:#eaf2fd; border-radius:12px; padding:14px; overflow:auto; white-space:pre-wrap; word-break:break-word; }
-  footer { background:#dbe9fa; padding:16px 22px; color:var(--navy); font-weight:600; }
+  footer { background:#dbe9fa; padding:16px 22px; color:var(--navy); font-weight:600; margin-top:auto; }
 </style>
 </head>
 <body>

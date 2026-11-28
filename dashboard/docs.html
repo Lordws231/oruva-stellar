@@ -7,8 +7,8 @@
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef4fc; color: #12263f; }
-  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef4fc; color: #12263f; min-height: 100vh; display: flex; flex-direction: column; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; flex: 1 0 auto; width: 100%; }
   h1 { font-size: 1.5rem; margin: 0 0 8px; }
   h2 { font-size: 1.1rem; margin: 24px 0 8px; }
   p, li { line-height: 1.55; }
@@ -94,7 +94,7 @@ curl -X POST "$BASE/tester/v1/intents/&lt;intentId&gt;/simulate-fill" \
     <p>Testnet bond escrow instance: <code>CAXOQEOG2UVT5DJZF76NMBIZRPPVIQOKPQTBP67OTYMV2MGED7AMJU6X</code>, with settle, refund and slash evidence in <code>docs/oruva-stellar-intents.md</code>.</p>
   </section>
 </main>
-<footer style="background:#dbe9fa;padding:16px 22px;color:#062a5e;font-weight:600;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+<footer style="background:#dbe9fa;padding:16px 22px;color:#062a5e;font-weight:600;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:auto">
   <span>&copy; 2026 Oruva Intents &middot; intents.oruva.com.ng</span>
   <span><a href="/terms.html">Terms</a> &middot; <a href="/status">Status</a></span>
 </footer>
