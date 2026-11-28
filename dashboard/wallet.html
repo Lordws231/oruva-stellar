@@ -33,11 +33,16 @@
   .asset-row { display:flex; justify-content:space-between; gap:10px; border:1px solid var(--line); border-radius:12px; padding:11px 13px; margin-top:8px; background:#f8fbff; flex-wrap:wrap; }
   .details { background:#eaf2fd; border-radius:12px; padding:13px 15px; margin-top:12px; white-space:pre-wrap; word-break:break-word; font-size:.92rem; }
   .ok { color:var(--green); font-weight:700; }
+  html[data-auth="signup"] #signInCard { display: none; }
+  html[data-auth="signup"] #signUpCard { display: block !important; }
   footer { background:#dbe9fa; padding:16px 22px; color:var(--navy); font-weight:600; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
   footer a { color:var(--navy); }
 </style>
 </head>
 <body>
+<script>
+  if (window.location.hash === '#signup') document.documentElement.dataset.auth = 'signup';
+</script>
   <nav class="topnav">
     <a class="brand" href="/wallet">Oruva Wallet</a>
     <span class="badge">Testnet Sandbox</span>
@@ -315,8 +320,9 @@
   }
 
   function showAuth(signUp) {
-    el('signInCard').style.display = signUp ? 'none' : '';
-    el('signUpCard').style.display = signUp ? '' : 'none';
+    document.documentElement.dataset.auth = signUp ? 'signup' : 'signin';
+    el('signInCard').style.display = signUp ? 'none' : 'block';
+    el('signUpCard').style.display = signUp ? 'block' : 'none';
   }
   el('showSignUp').addEventListener('click', function (e) { e.preventDefault(); showAuth(true); });
   el('showSignIn').addEventListener('click', function (e) { e.preventDefault(); showAuth(false); });
@@ -356,7 +362,7 @@
   el('signOutButton').addEventListener('click', function () {
     sessionStorage.removeItem(SESSION_KEY);
     el('walletMain').style.display = 'none';
-    el('signInCard').style.display = '';
+    showAuth(false);
   });
   el('refreshButton').addEventListener('click', function () { refresh().catch(function (e) { el('walletStatus').textContent = e.message; }); });
   document.querySelectorAll('[data-tab]').forEach(function (b) {

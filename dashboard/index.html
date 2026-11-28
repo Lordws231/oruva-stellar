@@ -109,6 +109,9 @@
   pre { background: #08192e; color: #c9ecff; border-radius: 14px; padding: 14px; overflow: auto; min-height: 160px; white-space: pre-wrap; word-break: break-word; margin: 0; }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   body.locked #dashboardView { display: none; }
+  html[data-view="register"] #homeView, html[data-view="signin"] #homeView { display: none; }
+  html[data-view="register"] #registerView { display: block !important; }
+  html[data-view="signin"] #signinView { display: block !important; }
   .checkrow { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; }
   .checkrow input { width: auto; margin-top: 3px; }
   #keyList p { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #f8fbff; }
@@ -124,6 +127,16 @@
   }
 </style>
 </head>
+<script>
+  (function () {
+    var path = window.location.pathname;
+    var hash = window.location.hash;
+    document.documentElement.dataset.view =
+      (path.endsWith('/register') || hash === '#register') ? 'register'
+      : (path.endsWith('/signin') || hash === '#signin') ? 'signin'
+      : 'home';
+  })();
+</script>
 <body class="locked">
   <nav class="topnav">
     <a class="brand" href="#" data-view="home"><svg class="brandmark" viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="none" stroke="#0057d9" stroke-width="3"/><circle cx="32" cy="4" r="3.5" fill="#0057d9"/><circle cx="56" cy="18" r="3.5" fill="#0057d9"/><circle cx="56" cy="46" r="3.5" fill="#0057d9"/><circle cx="32" cy="60" r="3.5" fill="#0057d9"/><circle cx="8" cy="46" r="3.5" fill="#0057d9"/><circle cx="8" cy="18" r="3.5" fill="#0057d9"/><path d="M32 22 L36 30 L44 32 L36 34 L32 42 L28 34 L20 32 L28 30 Z" fill="#0057d9"/></svg><span class="brandname">Oruva<br>Intents</span></a>
@@ -555,9 +568,10 @@
   }
 
   function showView(name) {
+    document.documentElement.dataset.view = name;
     ['home', 'register', 'signin', 'dashboard'].forEach(function (view) {
       var el = document.getElementById(view + 'View');
-      if (el) el.style.display = view === name ? '' : 'none';
+      if (el) el.style.display = view === name ? 'block' : 'none';
     });
     document.querySelectorAll('[data-view]').forEach(function (el) {
       el.classList.toggle('nav-active', el.getAttribute('data-view') === name);
