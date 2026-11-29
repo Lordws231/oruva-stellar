@@ -114,6 +114,61 @@ test('tester server runs the full sandbox flow over HTTP', async () => {
     const spec = await fetch(`${base}/tester/v1/openapi.json`).then((r) => r.json());
     assert.equal(spec.openapi, '3.0.3');
 
+    const { createHmac, generateKeyPairSync, sign } = await import('node:crypto');
+    const auth = await import('../src/auth.js');
+    const totpCode = (secret) => {
+      const key = auth.base32Decode(secret);
+      const counter = Math.floor(Date.now() / 30000);
+      const msg = Buffer.alloc(8);
+      msg.writeBigUInt64BE(BigInt(counter));
+      const digest = createHmac('sha1', key).update(msg).digest();
+      const offset = digest[digest.length - 1] & 0x0f;
+      const value = ((digest[offset] & 0x7f) << 24) | (digest[offset + 1] << 16) | (digest[offset + 2] << 8) | digest[offset + 3];
+      return String(value % 1000000).padStart(6, '0');
+    };
+    const emailChallenge = await fetch(`${base}/tester/v1/captcha`).then((r) => r.json());
+    const emailAnswer = String(emailChallenge.question.match(/\d+/g).reduce((a, b) => Number(a) + Number(b), 0));
+    const pending = await fetch(`${base}/tester/v1/auth/email/register`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Email QA', email: 'email-qa@example.com', password: 'password123', acceptTerms: true, captchaId: emailChallenge.challengeId, captchaAnswer: emailAnswer }),
+    }).then((r) => r.json());
+    assert.ok(pending.totpSecret);
+    const emailAccount = await fetch(`${base}/tester/v1/auth/email/verify-totp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ pendingId: pending.pendingId, code: totpCode(pending.totpSecret) }),
+    }).then((r) => r.json());
+    assert.ok(emailAccount.sessionToken);
+    assert.equal(emailAccount.authMethods.authenticator, true);
+    const emailSignIn = await fetch(`${base}/tester/v1/auth/email/signin`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'email-qa@example.com', password: 'password123', code: totpCode(pending.totpSecret) }),
+    }).then((r) => r.json());
+    assert.ok(emailSignIn.sessionToken);
+
+    const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+    const rawPub = publicKey.export({ format: 'der', type: 'spki' }).subarray(-32);
+    const crc16 = (buf) => { let crc = 0; for (const b of buf) { crc ^= b << 8; for (let i = 0; i < 8; i++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff; } return crc; };
+    const payload = Buffer.concat([Buffer.from([48]), rawPub]);
+    const checksum = Buffer.alloc(2);
+    checksum.writeUInt16LE(crc16(payload));
+    const stellarAddress = auth.base32Encode(Buffer.concat([payload, checksum]));
+    const walletChallenge = await fetch(`${base}/tester/v1/auth/wallet/challenge`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chain: 'stellar', address: stellarAddress }),
+    }).then((r) => r.json());
+    const walletSignature = sign(null, Buffer.from(walletChallenge.message), privateKey).toString('base64');
+    const walletAccount = await fetch(`${base}/tester/v1/auth/wallet/verify`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ nonce: walletChallenge.nonce, signature: walletSignature, acceptTerms: true, name: 'Wallet QA' }),
+    }).then((r) => r.json());
+    assert.ok(walletAccount.sessionToken);
+    assert.equal(walletAccount.authMethods.wallets.length, 1);
+
     const quote = await fetch(`${base}/tester/v1/intents/quote`, {
       method: 'POST',
       headers,

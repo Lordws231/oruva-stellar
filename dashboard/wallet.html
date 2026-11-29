@@ -113,6 +113,7 @@
     <button type="button" class="link nav-view hide-mobile" data-view="networks">Networks</button>
     <button type="button" class="link nav-view" data-view="activity">Activity</button>
     <button type="button" class="link nav-view hide-mobile" data-view="advanced">Advanced</button>
+    <button type="button" class="link nav-view hide-mobile" data-view="profile">Profile</button>
     <a href="docs.html">Documentation</a>
     <button type="button" class="navbtn" id="connectWalletBtn">Connect Wallet</button>
     <button type="button" class="navbtn primary" id="signOutButton">Sign out</button>
@@ -124,6 +125,64 @@
   <div class="notice"><strong>Sandbox and testnet only.</strong> No real funds move here. Users pay all fees including the 10% Oruva platform fee. Ramp limit starts from $0.5, with a $5 minimum on routes whose fixed costs require it.</div>
 
   <section id="authSection">
+    <div class="card">
+      <h2>Choose how to sign in or sign up</h2>
+      <div class="shortcuts" style="grid-template-columns:repeat(4,1fr)">
+        <button type="button" data-auth-method="master">Master ID and Master Key</button>
+        <button type="button" data-auth-method="email" class="secondary">Email and Password</button>
+        <button type="button" data-auth-method="wallet" class="secondary">Wallet</button>
+        <button type="button" data-auth-method="passkey" class="secondary">Passkey</button>
+      </div>
+      <p class="sub">Email and password accounts set up an authenticator immediately at registration. Other methods can add an authenticator and extra sign-in options later in Profile.</p>
+    </div>
+    <div class="card" id="emailAuthCard" style="display:none">
+      <h2>Email and Password</h2>
+      <label for="emailAuthName">Full name (sign up)</label>
+      <input id="emailAuthName" type="text" autocomplete="name">
+      <label for="emailAuthEmail">Email</label>
+      <input id="emailAuthEmail" type="email" autocomplete="email">
+      <label for="emailAuthPassword">Password</label>
+      <input id="emailAuthPassword" type="password" autocomplete="current-password">
+      <label style="font-weight:600"><input id="emailAuthTerms" type="checkbox" style="width:auto"> I accept the <a href="terms.html" target="_blank" rel="noopener">Oruva Intents Tester Terms and Policy</a> (sign up).</label>
+      <label for="emailAuthCaptchaAnswer">Security check: <span id="emailAuthCaptchaQuestion">Loading...</span></label>
+      <input id="emailAuthCaptchaAnswer" type="text" inputmode="numeric" autocomplete="off">
+      <div id="emailAuthTurnstile"></div>
+      <div id="emailTotpSetup" style="display:none">
+        <p class="sub">Add this secret to your authenticator app, then enter the 6 digit code: <strong id="emailTotpSecret"></strong></p>
+        <p class="sub"><a id="emailTotpUri" href="#">Open authenticator setup link</a></p>
+      </div>
+      <label for="emailAuthCode">Authenticator code</label>
+      <input id="emailAuthCode" type="text" inputmode="numeric" autocomplete="one-time-code">
+      <button type="button" id="emailSignUpButton" class="wide">Sign up with Email</button>
+      <button type="button" id="emailVerifyButton" class="wide secondary" style="display:none">Verify authenticator and finish</button>
+      <button type="button" id="emailSignInButton" class="wide secondary">Sign in with Email</button>
+      <p class="status" id="emailAuthStatus"></p>
+    </div>
+    <div class="card" id="walletAuthCard" style="display:none">
+      <h2>Wallet</h2>
+      <p class="sub">Sign a message with your wallet to prove ownership. No funds move and Oruva never asks for a seed phrase.</p>
+      <label for="walletAuthName">Full name (sign up)</label>
+      <input id="walletAuthName" type="text" autocomplete="name">
+      <label style="font-weight:600"><input id="walletAuthTerms" type="checkbox" style="width:auto"> I accept the <a href="terms.html" target="_blank" rel="noopener">Oruva Intents Tester Terms and Policy</a> (sign up).</label>
+      <div class="shortcuts" style="grid-template-columns:repeat(3,1fr)">
+        <button type="button" data-wallet-auth="stellar">Stellar</button>
+        <button type="button" data-wallet-auth="evm" class="secondary">EVM</button>
+        <button type="button" data-wallet-auth="solana" class="secondary">Solana</button>
+      </div>
+      <p class="status" id="walletAuthStatus"></p>
+    </div>
+    <div class="card" id="passkeyAuthCard" style="display:none">
+      <h2>Passkey</h2>
+      <p class="sub">Use your device passkey to sign in or create an account. Your passkey stays on your device.</p>
+      <label for="passkeyAuthName">Full name (sign up)</label>
+      <input id="passkeyAuthName" type="text" autocomplete="name">
+      <label for="passkeyAuthEmail">Email (sign up, optional)</label>
+      <input id="passkeyAuthEmail" type="email" autocomplete="email">
+      <label style="font-weight:600"><input id="passkeyAuthTerms" type="checkbox" style="width:auto"> I accept the <a href="terms.html" target="_blank" rel="noopener">Oruva Intents Tester Terms and Policy</a> (sign up).</label>
+      <button type="button" id="passkeySignUpButton" class="wide">Sign up with Passkey</button>
+      <button type="button" id="passkeySignInButton" class="wide secondary">Sign in with Passkey</button>
+      <p class="status" id="passkeyAuthStatus"></p>
+    </div>
     <div class="card" id="signInCard">
       <h2>Sign in</h2>
       <p class="sub">Use the Master ID and Master Key from your Oruva Intents account.</p>
@@ -362,6 +421,49 @@
         </div>
       </div>
     </div>
+    <div class="view" id="view-profile">
+      <div class="card">
+        <h2>Profile</h2>
+        <p class="sub">Manage how you sign in. Email and password accounts always require the authenticator. Other methods can add an authenticator and extra sign-in options here.</p>
+        <div id="authMethodsList"><p class="sub">Loading sign-in methods...</p></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Authenticator</h2>
+          <button type="button" id="totpSetupButton" class="wide secondary">Set up authenticator</button>
+          <p class="sub" id="totpSetupInfo"></p>
+          <label for="totpSetupCode">Authenticator code</label>
+          <input id="totpSetupCode" type="text" inputmode="numeric">
+          <button type="button" id="totpVerifyButton" class="wide">Verify and enable</button>
+          <p class="status" id="totpStatus"></p>
+        </div>
+        <div class="card">
+          <h2>Email and Password</h2>
+          <label for="linkEmail">Email</label>
+          <input id="linkEmail" type="email">
+          <label for="linkPassword">Password</label>
+          <input id="linkPassword" type="password">
+          <button type="button" id="linkEmailButton" class="wide">Save email and password</button>
+          <p class="status" id="linkEmailStatus"></p>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Wallet</h2>
+          <div class="shortcuts" style="grid-template-columns:repeat(3,1fr)">
+            <button type="button" data-wallet-link="stellar">Link Stellar</button>
+            <button type="button" data-wallet-link="evm" class="secondary">Link EVM</button>
+            <button type="button" data-wallet-link="solana" class="secondary">Link Solana</button>
+          </div>
+          <p class="status" id="walletLinkStatus"></p>
+        </div>
+        <div class="card">
+          <h2>Passkey</h2>
+          <button type="button" id="linkPasskeyButton" class="wide">Add a passkey</button>
+          <p class="status" id="passkeyLinkStatus"></p>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
 <footer>
@@ -397,6 +499,7 @@
     var s = session();
     var headers = { 'content-type': 'application/json' };
     if (s && s.masterKey) headers['x-api-key'] = s.masterKey;
+    if (s && s.sessionToken) headers['x-session-token'] = s.sessionToken;
     return fetch(API + path, { method: method || 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().then(function (data) { if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status)); return data; }); });
   }
@@ -587,7 +690,7 @@
     el('bottomNav').style.display = '';
     el('homeGreeting').textContent = 'Signed in as ' + (s ? s.masterId : '') + '.';
     var startView = (location.hash || '').replace('#', '');
-    showView(['home', 'swap', 'explore', 'networks', 'activity', 'advanced', 'wallet'].includes(startView) ? startView : 'home');
+    showView(['home', 'swap', 'explore', 'networks', 'activity', 'advanced', 'wallet', 'profile'].includes(startView) ? startView : 'home');
     loadTokens().then(refresh).then(loadOrders).catch(function (e) { el('signInStatus').textContent = e.message; });
     loadHealth(); renderActivity();
   }
@@ -598,7 +701,7 @@
     if (!name || !email) { el('signUpStatus').textContent = 'Enter your full name and email.'; return; }
     if (!el('signUpAcceptTerms').checked) { el('signUpStatus').textContent = 'Please accept the Tester Terms and Policy.'; return; }
     api('/register', 'POST', { businessName: name, email: email, acceptTerms: true, captchaId: captchaState.signup.id, captchaAnswer: el('signUpCaptchaAnswer').value.trim(), captchaToken: captchaState.signup.token }).then(function (account) {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey }));
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey, sessionToken: account.sessionToken }));
       el('signUpStatus').textContent = 'Account created. Your Master ID is ' + account.masterId + '. Save your Master Key from the developer page flow if shown again.';
       enterApp();
     }).catch(function (e) { el('signUpStatus').textContent = 'Sign up failed: ' + e.message; loadCaptcha('signup'); });
@@ -855,6 +958,181 @@
       t.connect().then(function (addr) { el('walletConnectStatus').textContent = t.name + ' connected: ' + addr; el('walletConnStatus').textContent = t.name + ' connected (external, under your control)'; })
         .catch(function (e) { el('walletConnectStatus').textContent = 'Connection failed: ' + e.message; });
     });
+  });
+
+  function b64urlEncode(buffer) {
+    var bytes = new Uint8Array(buffer); var binary = '';
+    bytes.forEach(function (b) { binary += String.fromCharCode(b); });
+    return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  }
+  function b64urlDecode(text) {
+    var b64 = String(text).replaceAll('-', '+').replaceAll('_', '/');
+    while (b64.length % 4) b64 += '=';
+    var binary = atob(b64); var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes.buffer;
+  }
+  function finishAuth(account) {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey || '', sessionToken: account.sessionToken }));
+    enterApp();
+  }
+  document.querySelectorAll('[data-auth-method]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var method = b.getAttribute('data-auth-method');
+      el('signInCard').style.display = method === 'master' ? 'block' : 'none';
+      el('signUpCard').style.display = 'none';
+      el('emailAuthCard').style.display = method === 'email' ? 'block' : 'none';
+      el('walletAuthCard').style.display = method === 'wallet' ? 'block' : 'none';
+      el('passkeyAuthCard').style.display = method === 'passkey' ? 'block' : 'none';
+    });
+  });
+  var emailPendingId = null;
+  var emailCaptcha = { id: null, token: null };
+  fetch(API + '/captcha').then(function (r) { return r.json(); }).then(function (data) {
+    if (data.provider === 'turnstile') {
+      el('emailAuthCaptchaQuestion').textContent = 'complete the check below';
+      el('emailAuthCaptchaAnswer').style.display = 'none';
+      var renderWidget = function () { window.turnstile.render('#emailAuthTurnstile', { sitekey: data.siteKey, callback: function (token) { emailCaptcha.token = token; } }); };
+      if (window.turnstile) renderWidget();
+      else { var script = document.createElement('script'); script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; script.onload = renderWidget; document.head.appendChild(script); }
+      return;
+    }
+    emailCaptcha.id = data.challengeId;
+    el('emailAuthCaptchaQuestion').textContent = data.question;
+  }).catch(function () {});
+  el('emailSignUpButton').addEventListener('click', function () {
+    if (!el('emailAuthTerms').checked) { el('emailAuthStatus').textContent = 'Please accept the Tester Terms and Policy.'; return; }
+    api('/auth/email/register', 'POST', { name: el('emailAuthName').value.trim(), email: el('emailAuthEmail').value.trim(), password: el('emailAuthPassword').value, acceptTerms: true, captchaId: emailCaptcha.id, captchaAnswer: el('emailAuthCaptchaAnswer').value.trim(), captchaToken: emailCaptcha.token }).then(function (pending) {
+      emailPendingId = pending.pendingId;
+      el('emailTotpSetup').style.display = 'block';
+      el('emailTotpSecret').textContent = pending.totpSecret;
+      el('emailTotpUri').href = pending.totpUri;
+      el('emailVerifyButton').style.display = 'block';
+      el('emailAuthStatus').textContent = pending.note;
+    }).catch(function (e) { el('emailAuthStatus').textContent = 'Sign up failed: ' + e.message; });
+  });
+  el('emailVerifyButton').addEventListener('click', function () {
+    api('/auth/email/verify-totp', 'POST', { pendingId: emailPendingId, code: el('emailAuthCode').value.trim() }).then(finishAuth)
+      .catch(function (e) { el('emailAuthStatus').textContent = 'Verification failed: ' + e.message; });
+  });
+  el('emailSignInButton').addEventListener('click', function () {
+    api('/auth/email/signin', 'POST', { email: el('emailAuthEmail').value.trim(), password: el('emailAuthPassword').value, code: el('emailAuthCode').value.trim() }).then(finishAuth)
+      .catch(function (e) { el('emailAuthStatus').textContent = 'Sign in failed: ' + e.message; });
+  });
+  function walletSign(chain) {
+    if (chain === 'evm') {
+      if (!window.ethereum) throw new Error('EVM wallet not detected in this browser');
+      return window.ethereum.request({ method: 'eth_requestAccounts' }).then(function (accounts) {
+        var address = accounts[0];
+        return api('/auth/wallet/challenge', 'POST', { chain: chain, address: address }).then(function (ch) {
+          return window.ethereum.request({ method: 'personal_sign', params: [ch.message, address] }).then(function (signature) { return { nonce: ch.nonce, signature: signature }; });
+        });
+      });
+    }
+    if (chain === 'stellar') {
+      if (!window.freighter) throw new Error('Freighter wallet not detected in this browser');
+      return window.freighter.requestAccess().then(function () { return window.freighter.getAddress(); }).then(function (r) {
+        var address = r.address || r;
+        return api('/auth/wallet/challenge', 'POST', { chain: chain, address: address }).then(function (ch) {
+          return window.freighter.signMessage(ch.message).then(function (signed) { return { nonce: ch.nonce, signature: signed.signedMessage || signed }; });
+        });
+      });
+    }
+    if (!window.solana) throw new Error('Solana wallet not detected in this browser');
+    return window.solana.connect().then(function (r) {
+      var address = r.publicKey.toString();
+      return api('/auth/wallet/challenge', 'POST', { chain: chain, address: address }).then(function (ch) {
+        return window.solana.signMessage(new TextEncoder().encode(ch.message)).then(function (signed) {
+          var sig = signed.signature || signed;
+          var bytes = new Uint8Array(sig);
+          var alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+          var num = 0n;
+          bytes.forEach(function (b) { num = (num << 8n) | BigInt(b); });
+          var out = '';
+          while (num > 0n) { out = alphabet[Number(num % 58n)] + out; num /= 58n; }
+          bytes.forEach(function (b) { if (b === 0) out = '1' + out; });
+          return { nonce: ch.nonce, signature: out };
+        });
+      });
+    });
+  }
+  document.querySelectorAll('[data-wallet-auth]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      walletSign(b.getAttribute('data-wallet-auth')).then(function (proof) {
+        return api('/auth/wallet/verify', 'POST', { nonce: proof.nonce, signature: proof.signature, acceptTerms: el('walletAuthTerms').checked, name: el('walletAuthName').value.trim() || undefined });
+      }).then(finishAuth).catch(function (e) { el('walletAuthStatus').textContent = 'Wallet sign in failed: ' + e.message; });
+    });
+  });
+  function passkeyCreate(pendingId, challenge, userName) {
+    return navigator.credentials.create({ publicKey: {
+      challenge: b64urlDecode(challenge),
+      rp: { name: 'Oruva Intents', id: location.hostname },
+      user: { id: new TextEncoder().encode(pendingId), name: userName || 'oruva-user', displayName: userName || 'Oruva user' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      attestation: 'none',
+      authenticatorSelection: { userVerification: 'preferred', residentKey: 'preferred' }
+    } });
+  }
+  el('passkeySignUpButton').addEventListener('click', function () {
+    if (!window.PublicKeyCredential) { el('passkeyAuthStatus').textContent = 'Passkeys are not available in this browser.'; return; }
+    if (!el('passkeyAuthTerms').checked) { el('passkeyAuthStatus').textContent = 'Please accept the Tester Terms and Policy.'; return; }
+    api('/auth/passkey/register/options', 'POST', { name: el('passkeyAuthName').value.trim(), email: el('passkeyAuthEmail').value.trim() || undefined }).then(function (options) {
+      return passkeyCreate(options.pendingId, options.challenge, el('passkeyAuthName').value.trim()).then(function (cred) {
+        return api('/auth/passkey/register/verify', 'POST', { pendingId: options.pendingId, acceptTerms: true, attestationObject: b64urlEncode(cred.response.attestationObject), clientDataJSON: b64urlEncode(cred.response.clientDataJSON) });
+      });
+    }).then(finishAuth).catch(function (e) { el('passkeyAuthStatus').textContent = 'Passkey sign up failed: ' + e.message; });
+  });
+  el('passkeySignInButton').addEventListener('click', function () {
+    if (!window.PublicKeyCredential) { el('passkeyAuthStatus').textContent = 'Passkeys are not available in this browser.'; return; }
+    api('/auth/passkey/options', 'POST', {}).then(function (options) {
+      return navigator.credentials.get({ publicKey: { challenge: b64urlDecode(options.challenge), rpId: location.hostname, userVerification: 'preferred' } }).then(function (cred) {
+        return api('/auth/passkey/verify', 'POST', { pendingId: options.pendingId, credentialId: b64urlEncode(cred.rawId), authenticatorData: b64urlEncode(cred.response.authenticatorData), clientDataJSON: b64urlEncode(cred.response.clientDataJSON), signature: b64urlEncode(cred.response.signature) });
+      });
+    }).then(finishAuth).catch(function (e) { el('passkeyAuthStatus').textContent = 'Passkey sign in failed: ' + e.message; });
+  });
+  function loadAuthMethods() {
+    api('/account/auth/methods').then(function (m) {
+      el('authMethodsList').innerHTML =
+        '<div class="asset-row"><span>Master ID and Master Key</span><span class="pill green">Enabled</span></div>'
+        + '<div class="asset-row"><span>Email and Password</span><span class="pill">' + (m.emailPassword ? 'Enabled' : 'Not set') + '</span></div>'
+        + '<div class="asset-row"><span>Authenticator</span><span class="pill">' + (m.authenticator ? 'Enabled' : 'Not set') + '</span></div>'
+        + '<div class="asset-row"><span>Wallets</span><span class="pill">' + (m.wallets.length ? m.wallets.map(function (w) { return w.chain; }).join(', ') : 'None linked') + '</span></div>'
+        + '<div class="asset-row"><span>Passkeys</span><span class="pill">' + (m.passkeys.length ? m.passkeys.length + ' registered' : 'None registered') + '</span></div>';
+    }).catch(function () {});
+  }
+  document.querySelectorAll('[data-view="profile"]').forEach(function (b) { b.addEventListener('click', loadAuthMethods); });
+  el('totpSetupButton').addEventListener('click', function () {
+    api('/account/auth/totp/setup', 'POST', {}).then(function (r) {
+      el('totpSetupInfo').innerHTML = 'Add this secret to your authenticator app: <strong>' + r.totpSecret + '</strong>';
+    }).catch(function (e) { el('totpStatus').textContent = e.message; });
+  });
+  el('totpVerifyButton').addEventListener('click', function () {
+    api('/account/auth/totp/verify', 'POST', { code: el('totpSetupCode').value.trim() }).then(function () {
+      el('totpStatus').textContent = 'Authenticator enabled.'; loadAuthMethods();
+    }).catch(function (e) { el('totpStatus').textContent = e.message; });
+  });
+  el('linkEmailButton').addEventListener('click', function () {
+    api('/account/auth/email/link', 'POST', { email: el('linkEmail').value.trim(), password: el('linkPassword').value }).then(function (r) {
+      el('linkEmailStatus').textContent = r.requiresAuthenticatorSetup ? ('Saved. Now set up your authenticator: ' + r.totpSecret) : 'Email and password saved.';
+      loadAuthMethods();
+    }).catch(function (e) { el('linkEmailStatus').textContent = e.message; });
+  });
+  document.querySelectorAll('[data-wallet-link]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      walletSign(b.getAttribute('data-wallet-link')).then(function (proof) {
+        return api('/account/auth/wallet/link', 'POST', { nonce: proof.nonce, signature: proof.signature });
+      }).then(function () { el('walletLinkStatus').textContent = 'Wallet linked.'; loadAuthMethods(); })
+        .catch(function (e) { el('walletLinkStatus').textContent = e.message; });
+    });
+  });
+  el('linkPasskeyButton').addEventListener('click', function () {
+    if (!window.PublicKeyCredential) { el('passkeyLinkStatus').textContent = 'Passkeys are not available in this browser.'; return; }
+    api('/auth/passkey/register/options', 'POST', {}).then(function (options) {
+      return passkeyCreate(options.pendingId, options.challenge, 'Oruva user').then(function (cred) {
+        return api('/account/auth/passkey/link', 'POST', { pendingId: options.pendingId, attestationObject: b64urlEncode(cred.response.attestationObject), clientDataJSON: b64urlEncode(cred.response.clientDataJSON) });
+      });
+    }).then(function () { el('passkeyLinkStatus').textContent = 'Passkey added.'; loadAuthMethods(); })
+      .catch(function (e) { el('passkeyLinkStatus').textContent = e.message; });
   });
 
   if (session()) enterApp();

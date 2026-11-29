@@ -16,6 +16,21 @@ import {
   StellarDexRouteAdapter,
 } from './intents.js';
 import { createSwapApi } from './swapApi.js';
+import {
+  base58Decode,
+  base64UrlEncode,
+  decodeBase64Url,
+  generateTotpSecret,
+  hashPassword,
+  recoverEvmAddress,
+  stellarPublicKeyBytes,
+  totpUri,
+  verifyEd25519,
+  verifyPasskeyAssertion,
+  verifyPasskeyRegistration,
+  verifyPassword,
+  verifyTotp,
+} from './auth.js';
 
 export const TESTER_NETWORK = 'stellar-testnet';
 export const TESTER_DEFAULT_MAX_INPUT_AMOUNT = 10;
@@ -60,6 +75,19 @@ export const TESTER_API_ROUTES = Object.freeze([
   'GET /tester/v1/account/webhooks/deliveries',
   'POST /tester/v1/account/production-access',
   'GET /tester/v1/openapi.json',
+  'POST /tester/v1/auth/email/register',
+  'POST /tester/v1/auth/email/verify-totp',
+  'POST /tester/v1/auth/email/signin',
+  'POST /tester/v1/auth/wallet/challenge',
+  'POST /tester/v1/auth/wallet/verify',
+  'POST /tester/v1/auth/passkey/options',
+  'POST /tester/v1/auth/passkey/verify',
+  'POST /tester/v1/auth/passkey/register/options',
+  'POST /tester/v1/auth/passkey/register/verify',
+  'GET /tester/v1/account/auth/methods',
+  'POST /tester/v1/account/auth/totp/setup',
+  'POST /tester/v1/account/auth/totp/verify',
+  'POST /tester/v1/account/auth/email/link',
 ]);
 
 const TESTER_SCOPES = Object.freeze([
@@ -106,6 +134,86 @@ export function createTesterApi({
   const webhooks = new Map();
   const webhookDeliveries = new Map();
   const productionRequests = new Map();
+  const sessions = new Map();
+  const pendingEmailRegistrations = new Map();
+  const walletChallenges = new Map();
+  const passkeyChallenges = new Map();
+  const accountsByWallet = new Map();
+  const accountsByCredential = new Map();
+
+  function issueSession(masterId) {
+    const token = `sess_${randomUUID().replaceAll('-', '')}${randomUUID().replaceAll('-', '')}`;
+    sessions.set(token, { masterId, expiresAt: Date.now() + 7 * 24 * 3600000 });
+    return token;
+  }
+
+  function sessionAccount(headers = {}) {
+    const token = headers['x-session-token'] ?? headers['X-Session-Token'];
+    if (!token) return null;
+    const session = sessions.get(token);
+    if (!session || session.expiresAt < Date.now()) return null;
+    return session.masterId;
+  }
+
+  function createAccountRecord({ name, email }) {
+    const { rawKey, record } = apiKeyStore.issueKey({ scopes: [...TESTER_SCOPES], sandbox: true, label: name });
+    const now = new Date().toISOString();
+    const account = {
+      masterId: `oruva-dev-${randomUUID()}`,
+      name,
+      businessName: name,
+      email,
+      keyId: record.id,
+      subKeyIds: [],
+      createdAt: now,
+      termsAcceptedAt: now,
+      passwordHash: null,
+      totpSecret: null,
+      totpEnabled: false,
+      wallets: [],
+      passkeys: [],
+    };
+    accounts.set(account.masterId, account);
+    if (email) accountsByEmail.set(email, account.masterId);
+    keyAccounts.set(record.id, account.masterId);
+    return { account, rawKey };
+  }
+
+  function authResult(account, rawKey) {
+    return {
+      ok: true,
+      ...publicAccount(account),
+      ...(rawKey ? { masterKey: rawKey } : {}),
+      sessionToken: issueSession(account.masterId),
+      authMethods: authMethodsOf(account),
+    };
+  }
+
+  function authMethodsOf(account) {
+    return {
+      master: true,
+      emailPassword: Boolean(account.passwordHash),
+      authenticator: Boolean(account.totpEnabled),
+      wallets: account.wallets.map((w) => ({ chain: w.chain, address: w.address })),
+      passkeys: account.passkeys.map((p) => ({ credentialId: p.credentialId })),
+    };
+  }
+
+  function verifyWalletSignature({ chain, address, message, signature }) {
+    if (chain === 'evm') {
+      const recovered = recoverEvmAddress(message, signature);
+      return recovered.toLowerCase() === String(address).toLowerCase();
+    }
+    if (chain === 'stellar') {
+      const sig = Buffer.from(String(signature), 'base64');
+      return verifyEd25519(stellarPublicKeyBytes(address), message, sig);
+    }
+    if (chain === 'solana') {
+      const sig = base58Decode(String(signature));
+      return verifyEd25519(base58Decode(String(address)), message, sig);
+    }
+    throw new Error('unsupported wallet chain');
+  }
 
   const WEBHOOK_EVENTS = Object.freeze([
     'quote.created', 'quote.expired', 'intent.created', 'intent.accepted',
@@ -187,6 +295,11 @@ export function createTesterApi({
   }
 
   function authorize(headers, scope) {
+    const sessionMasterId = sessionAccount(headers);
+    if (sessionMasterId && accounts.has(sessionMasterId)) {
+      rateLimiter.check(`session:${sessionMasterId}`);
+      return { keyId: 'session', masterId: sessionMasterId, isMaster: false, accountAuth: true, scopes: [...TESTER_SCOPES] };
+    }
     const verified = apiKeyStore.assertKey(apiKeyFrom(headers), scope, {
       requireSandbox: true,
     });
@@ -197,7 +310,15 @@ export function createTesterApi({
       ...verified,
       masterId,
       isMaster: Boolean(account && account.keyId === verified.keyId),
+      accountAuth: Boolean(account),
     };
+  }
+
+  function requireAccount(headers) {
+    const verified = authorize(headers, null);
+    const account = accounts.get(verified.masterId);
+    if (!account) throw new Error('account required');
+    return { verified, account };
   }
 
   function requireMaster(headers) {
@@ -261,6 +382,7 @@ export function createTesterApi({
       return {
         ...publicAccount(account),
         masterKey: rawKey,
+        sessionToken: issueSession(account.masterId),
         limits: {
           network: TESTER_NETWORK,
           liveMoney: false,
@@ -278,7 +400,7 @@ export function createTesterApi({
       if (!account || !verified.ok || verified.keyId !== account.keyId) {
         throw new Error('invalid master credentials');
       }
-      return { ok: true, ...publicAccount(account) };
+      return { ok: true, ...publicAccount(account), sessionToken: issueSession(account.masterId) };
     },
 
     createSubKey({ headers, body = {} } = {}) {
@@ -458,7 +580,7 @@ export function createTesterApi({
     },
 
     createApplication({ headers, body = {} } = {}) {
-      const { verified } = requireMaster(headers);
+      const { verified } = requireAccount(headers);
       const name = requireLabel(body.name);
       const permissions = Array.isArray(body.permissions) ? body.permissions.filter((p) => typeof p === 'string') : [];
       const app = {
@@ -479,17 +601,17 @@ export function createTesterApi({
     },
 
     listApplications({ headers } = {}) {
-      const { verified } = requireMaster(headers);
+      const { verified } = requireAccount(headers);
       return { applications: accountList(applications, verified.masterId) };
     },
 
     listLogs({ headers } = {}) {
-      const { verified } = requireMaster(headers);
+      const { verified } = requireAccount(headers);
       return { logs: accountList(apiLogs, verified.masterId) };
     },
 
     usage({ headers } = {}) {
-      const { verified, account } = requireMaster(headers);
+      const { verified, account } = requireAccount(headers);
       const logs = accountList(apiLogs, verified.masterId);
       const successful = logs.filter((l) => l.httpStatus < 400).length;
       const durations = logs.map((l) => l.durationMs || 0);
@@ -513,7 +635,7 @@ export function createTesterApi({
     },
 
     createWebhook({ headers, body = {} } = {}) {
-      const { verified } = requireMaster(headers);
+      const { verified } = requireAccount(headers);
       if (typeof body.url !== 'string' || !/^https?:\/\//.test(body.url)) {
         throw new Error('a valid webhook url is required');
       }
@@ -532,7 +654,7 @@ export function createTesterApi({
     },
 
     listWebhooks({ headers } = {}) {
-      const { verified } = requireMaster(headers);
+      const { verified } = requireAccount(headers);
       return {
         webhooks: accountList(webhooks, verified.masterId).map((h) => ({
           webhookId: h.webhookId, url: h.url, events: h.events, disabled: h.disabled, createdAt: h.createdAt,
@@ -542,7 +664,7 @@ export function createTesterApi({
     },
 
     async testWebhook({ headers, params = {} } = {}) {
-      const { verified } = requireMaster(headers);
+      const { verified } = requireAccount(headers);
       const hook = accountList(webhooks, verified.masterId).find((h) => h.webhookId === params.webhookId);
       if (!hook) throw new Error('webhook not found');
       const event = { id: `evt-${randomUUID()}`, type: 'intent.created', createdAt: new Date().toISOString(), data: { test: true, note: 'Oruva Intents webhook test event' } };
@@ -551,7 +673,7 @@ export function createTesterApi({
     },
 
     disableWebhook({ headers, params = {} } = {}) {
-      const { verified } = requireMaster(headers);
+      const { verified } = requireAccount(headers);
       const hook = accountList(webhooks, verified.masterId).find((h) => h.webhookId === params.webhookId);
       if (!hook) throw new Error('webhook not found');
       hook.disabled = true;
@@ -559,12 +681,12 @@ export function createTesterApi({
     },
 
     listWebhookDeliveries({ headers } = {}) {
-      const { verified } = requireMaster(headers);
+      const { verified } = requireAccount(headers);
       return { deliveries: accountList(webhookDeliveries, verified.masterId) };
     },
 
     requestProductionAccess({ headers, body = {} } = {}) {
-      const { verified } = requireMaster(headers);
+      const { verified } = requireAccount(headers);
       const request = {
         status: 'pending_review',
         note: 'Production access requires verification, application review and regulatory assessment. An approved key is not a regulatory licence.',
@@ -574,6 +696,201 @@ export function createTesterApi({
       };
       productionRequests.set(verified.masterId, request);
       return request;
+    },
+
+    emailRegister({ body = {} } = {}) {
+      const name = requireLabel(body.businessName ?? body.name);
+      const email = requireEmail(body.email);
+      if (body.acceptTerms !== true) throw new Error('terms acceptance is required');
+      if (typeof body.password !== 'string' || body.password.length < 8) throw new Error('password must be at least 8 characters');
+      if (accountsByEmail.has(email)) throw new Error('email already registered, sign in instead');
+      keyIssueLimiter.check(`tester-email-register:${email}`);
+      const pendingId = `pending-${randomUUID()}`;
+      const totpSecret = generateTotpSecret();
+      pendingEmailRegistrations.set(pendingId, {
+        name, email, passwordHash: hashPassword(body.password), totpSecret,
+        expiresAt: Date.now() + 10 * 60000,
+      });
+      return {
+        pendingId,
+        totpSecret,
+        totpUri: totpUri(totpSecret, email),
+        note: 'Set up your authenticator now and enter the 6 digit code to finish registration. Email and password accounts require the authenticator at every sign in.',
+      };
+    },
+
+    emailVerifyTotp({ body = {} } = {}) {
+      const pending = pendingEmailRegistrations.get(body.pendingId);
+      if (!pending || pending.expiresAt < Date.now()) throw new Error('registration expired, start again');
+      if (!verifyTotp(pending.totpSecret, body.code)) throw new Error('invalid authenticator code');
+      pendingEmailRegistrations.delete(body.pendingId);
+      const { account, rawKey } = createAccountRecord({ name: pending.name, email: pending.email });
+      account.passwordHash = pending.passwordHash;
+      account.totpSecret = pending.totpSecret;
+      account.totpEnabled = true;
+      return authResult(account, rawKey);
+    },
+
+    emailSignIn({ body = {} } = {}) {
+      const email = requireEmail(body.email);
+      const masterId = accountsByEmail.get(email);
+      const account = masterId ? accounts.get(masterId) : null;
+      if (!account || !account.passwordHash || !verifyPassword(body.password ?? '', account.passwordHash)) {
+        throw new Error('invalid email or password');
+      }
+      if (!account.totpEnabled || !verifyTotp(account.totpSecret, body.code)) {
+        throw new Error('invalid authenticator code');
+      }
+      return authResult(account);
+    },
+
+    walletChallenge({ body = {} } = {}) {
+      const chain = String(body.chain ?? '');
+      const address = String(body.address ?? '').trim();
+      if (!['evm', 'stellar', 'solana'].includes(chain) || !address) throw new Error('wallet chain and address are required');
+      const nonce = randomUUID();
+      const message = `Sign in to Oruva Intents\nAddress: ${address}\nNonce: ${nonce}\nThis signature only proves wallet ownership. No funds move.`;
+      walletChallenges.set(nonce, { chain, address, message, expiresAt: Date.now() + 5 * 60000 });
+      return { nonce, message };
+    },
+
+    walletVerify({ body = {} } = {}) {
+      const challenge = walletChallenges.get(body.nonce);
+      if (!challenge || challenge.expiresAt < Date.now()) throw new Error('wallet challenge expired, try again');
+      walletChallenges.delete(body.nonce);
+      const ok = verifyWalletSignature({ chain: challenge.chain, address: challenge.address, message: challenge.message, signature: body.signature });
+      if (!ok) throw new Error('wallet signature verification failed');
+      const walletKey = `${challenge.chain}:${challenge.address.toLowerCase()}`;
+      const existingId = accountsByWallet.get(walletKey);
+      if (existingId) return authResult(accounts.get(existingId));
+      if (body.acceptTerms !== true) throw new Error('terms acceptance is required to create an account');
+      const name = requireLabel(body.name ?? `Wallet ${challenge.address.slice(0, 8)}`);
+      const { account, rawKey } = createAccountRecord({ name, email: null });
+      account.wallets.push({ chain: challenge.chain, address: challenge.address });
+      accountsByWallet.set(walletKey, account.masterId);
+      return authResult(account, rawKey);
+    },
+
+    passkeyRegisterOptions({ body = {} } = {}) {
+      const challenge = base64UrlEncode(Buffer.from(randomUUID()));
+      const pendingId = `pk-${randomUUID()}`;
+      passkeyChallenges.set(pendingId, { challenge, name: body.name ?? null, email: body.email ?? null, expiresAt: Date.now() + 5 * 60000 });
+      return { pendingId, challenge };
+    },
+
+    passkeyRegisterVerify({ body = {}, host } = {}) {
+      const pending = passkeyChallenges.get(body.pendingId);
+      if (!pending || pending.expiresAt < Date.now()) throw new Error('passkey challenge expired, try again');
+      passkeyChallenges.delete(body.pendingId);
+      const credential = verifyPasskeyRegistration({
+        attestationObject: decodeBase64Url(body.attestationObject),
+        clientDataJSON: decodeBase64Url(body.clientDataJSON),
+        challenge: pending.challenge,
+        rpId: host,
+      });
+      if (accountsByCredential.has(credential.credentialId)) throw new Error('passkey already registered, sign in instead');
+      if (body.acceptTerms !== true) throw new Error('terms acceptance is required to create an account');
+      const email = pending.email ? requireEmail(pending.email) : null;
+      if (email && accountsByEmail.has(email)) throw new Error('email already registered, sign in instead');
+      const { account, rawKey } = createAccountRecord({ name: requireLabel(pending.name ?? 'Passkey user'), email });
+      account.passkeys.push(credential);
+      accountsByCredential.set(credential.credentialId, account.masterId);
+      return authResult(account, rawKey);
+    },
+
+    passkeyOptions({ body = {} } = {}) {
+      const challenge = base64UrlEncode(Buffer.from(randomUUID()));
+      const pendingId = `pk-${randomUUID()}`;
+      passkeyChallenges.set(pendingId, { challenge, expiresAt: Date.now() + 5 * 60000 });
+      return { pendingId, challenge };
+    },
+
+    passkeyVerify({ body = {}, host } = {}) {
+      const pending = passkeyChallenges.get(body.pendingId);
+      if (!pending || pending.expiresAt < Date.now()) throw new Error('passkey challenge expired, try again');
+      passkeyChallenges.delete(body.pendingId);
+      const masterId = accountsByCredential.get(body.credentialId);
+      const account = masterId ? accounts.get(masterId) : null;
+      const credential = account?.passkeys.find((p) => p.credentialId === body.credentialId);
+      if (!credential) throw new Error('passkey not recognized');
+      const ok = verifyPasskeyAssertion({
+        credential,
+        authenticatorData: decodeBase64Url(body.authenticatorData),
+        clientDataJSON: decodeBase64Url(body.clientDataJSON),
+        signature: decodeBase64Url(body.signature),
+        challenge: pending.challenge,
+        rpId: host,
+      });
+      if (!ok) throw new Error('passkey verification failed');
+      return authResult(account);
+    },
+
+    authMethods({ headers } = {}) {
+      const { account } = requireAccount(headers);
+      return { masterId: account.masterId, email: account.email, ...authMethodsOf(account) };
+    },
+
+    totpSetup({ headers } = {}) {
+      const { account } = requireAccount(headers);
+      account.pendingTotpSecret = generateTotpSecret();
+      return { totpSecret: account.pendingTotpSecret, totpUri: totpUri(account.pendingTotpSecret, account.email ?? account.masterId) };
+    },
+
+    totpVerifySetup({ headers, body = {} } = {}) {
+      const { account } = requireAccount(headers);
+      if (!account.pendingTotpSecret || !verifyTotp(account.pendingTotpSecret, body.code)) throw new Error('invalid authenticator code');
+      account.totpSecret = account.pendingTotpSecret;
+      account.pendingTotpSecret = null;
+      account.totpEnabled = true;
+      return { ok: true, authenticator: true };
+    },
+
+    linkEmail({ headers, body = {} } = {}) {
+      const { account } = requireAccount(headers);
+      const email = requireEmail(body.email ?? account.email);
+      if (typeof body.password !== 'string' || body.password.length < 8) throw new Error('password must be at least 8 characters');
+      const owner = accountsByEmail.get(email);
+      if (owner && owner !== account.masterId) throw new Error('email already registered to another account');
+      account.email = email;
+      accountsByEmail.set(email, account.masterId);
+      account.passwordHash = hashPassword(body.password);
+      if (!account.totpEnabled) {
+        account.pendingTotpSecret = generateTotpSecret();
+        return { ok: true, requiresAuthenticatorSetup: true, totpSecret: account.pendingTotpSecret, totpUri: totpUri(account.pendingTotpSecret, email), note: 'Email and password sign in requires an authenticator. Set it up now and verify the code.' };
+      }
+      return { ok: true, requiresAuthenticatorSetup: false };
+    },
+
+    linkWallet({ headers, body = {} } = {}) {
+      const { account } = requireAccount(headers);
+      const challenge = walletChallenges.get(body.nonce);
+      if (!challenge || challenge.expiresAt < Date.now()) throw new Error('wallet challenge expired, try again');
+      walletChallenges.delete(body.nonce);
+      const ok = verifyWalletSignature({ chain: challenge.chain, address: challenge.address, message: challenge.message, signature: body.signature });
+      if (!ok) throw new Error('wallet signature verification failed');
+      const walletKey = `${challenge.chain}:${challenge.address.toLowerCase()}`;
+      const owner = accountsByWallet.get(walletKey);
+      if (owner && owner !== account.masterId) throw new Error('wallet already linked to another account');
+      account.wallets.push({ chain: challenge.chain, address: challenge.address });
+      accountsByWallet.set(walletKey, account.masterId);
+      return { ok: true, wallets: authMethodsOf(account).wallets };
+    },
+
+    linkPasskey({ headers, body = {}, host } = {}) {
+      const { account } = requireAccount(headers);
+      const pending = passkeyChallenges.get(body.pendingId);
+      if (!pending || pending.expiresAt < Date.now()) throw new Error('passkey challenge expired, try again');
+      passkeyChallenges.delete(body.pendingId);
+      const credential = verifyPasskeyRegistration({
+        attestationObject: decodeBase64Url(body.attestationObject),
+        clientDataJSON: decodeBase64Url(body.clientDataJSON),
+        challenge: pending.challenge,
+        rpId: host,
+      });
+      if (accountsByCredential.has(credential.credentialId)) throw new Error('passkey already registered');
+      account.passkeys.push(credential);
+      accountsByCredential.set(credential.credentialId, account.masterId);
+      return { ok: true, passkeys: authMethodsOf(account).passkeys };
     },
 
     tokens() {

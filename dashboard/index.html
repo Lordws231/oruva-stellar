@@ -278,6 +278,27 @@ x-api-key: YOUR_SANDBOX_KEY
         <div class="actions">
           <button type="button" id="registerButton" class="wide">Register &amp; Generate Master Credentials</button>
         </div>
+        <h2 style="margin-top:18px">Or register with Email and Password</h2>
+        <p class="hint">Email and password accounts set up an authenticator immediately at registration.</p>
+        <label for="regPassword">Password</label>
+        <input id="regPassword" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+        <div id="regTotpSetup" style="display:none">
+          <p class="hint">Add this secret to your authenticator app: <strong id="regTotpSecret"></strong></p>
+          <label for="regTotpCode">Authenticator code</label>
+          <input id="regTotpCode" type="text" inputmode="numeric" autocomplete="one-time-code">
+        </div>
+        <div class="actions">
+          <button type="button" id="emailRegisterButton" class="wide secondary">Register with Email and Password</button>
+          <button type="button" id="emailVerifyButton" class="wide" style="display:none">Verify authenticator and finish</button>
+        </div>
+        <h2 style="margin-top:18px">Or register with Wallet or Passkey</h2>
+        <div class="actions">
+          <button type="button" data-dev-wallet="stellar" class="secondary">Stellar wallet</button>
+          <button type="button" data-dev-wallet="evm" class="secondary">EVM wallet</button>
+          <button type="button" data-dev-wallet="solana" class="secondary">Solana wallet</button>
+          <button type="button" id="passkeyRegisterButton" class="secondary">Passkey</button>
+        </div>
+        <p class="hint" id="devAuthStatus"></p>
         <p class="hint">By registering you agree to the Oruva Terms &amp; Developer Policy. Credentials are securely generated after registration.</p>
       </div>
       <div class="how-panel">
@@ -315,7 +336,7 @@ x-api-key: YOUR_SANDBOX_KEY
       </div>
       <div class="auth-card">
         <h1>Welcome back</h1>
-        <p>Sign in with your Master Credentials</p>
+        <p>Sign in with your Master Credentials, or use Email and Password, Wallet, or Passkey below.</p>
         <label for="signInBusiness">Business / Organization / Platform</label>
         <input id="signInBusiness" type="text" placeholder="e.g. Acme Payments Ltd" autocomplete="organization">
         <label for="signInMasterId" style="margin-top:12px">Master ID</label>
@@ -341,7 +362,22 @@ x-api-key: YOUR_SANDBOX_KEY
         <p class="center-link">Don't have credentials?<br><a href="#" data-view="register"><strong>Register your platform</strong></a></p>
         <p class="support-line">Need help? <a href="mailto:admin@oruva.com.ng">Contact support</a> &middot; <a href="docs.html">Docs</a> &middot; <a href="/status">Status Page</a></p>
       </div>
-    </div>
+            <h2 style="margin-top:18px">Other sign-in options</h2>
+        <label for="devEmail">Email</label>
+        <input id="devEmail" type="email" autocomplete="email">
+        <label for="devPassword" style="margin-top:12px">Password</label>
+        <input id="devPassword" type="password" autocomplete="current-password">
+        <label for="devTotpCode" style="margin-top:12px">Authenticator code</label>
+        <input id="devTotpCode" type="text" inputmode="numeric" autocomplete="one-time-code">
+        <div class="actions"><button type="button" id="emailSignInButton" class="wide secondary">Sign in with Email and Password</button></div>
+        <div class="actions">
+          <button type="button" data-dev-wallet-signin="stellar" class="secondary">Stellar wallet</button>
+          <button type="button" data-dev-wallet-signin="evm" class="secondary">EVM wallet</button>
+          <button type="button" data-dev-wallet-signin="solana" class="secondary">Solana wallet</button>
+          <button type="button" id="passkeySignInButton" class="secondary">Passkey</button>
+        </div>
+        <p class="hint" id="devSignInStatus"></p>
+</div>
   </div>
 
   <div id="dashboardView">
@@ -675,7 +711,8 @@ x-api-key: YOUR_SANDBOX_KEY
       method: options.method,
       headers: {
         'content-type': 'application/json',
-        'x-api-key': apiKey()
+        'x-api-key': apiKey(),
+        'x-session-token': (function () { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || '{}').sessionToken || ''; } catch (e) { return ''; } })()
       }
     };
     if (options.headers) {
@@ -803,7 +840,7 @@ x-api-key: YOUR_SANDBOX_KEY
       loadCaptcha('reg');
       if (!account) return;
       unlock(
-        { masterId: account.masterId, masterKey: account.masterKey, masterUrl: account.masterUrl },
+        { masterId: account.masterId, masterKey: account.masterKey, masterUrl: account.masterUrl, sessionToken: account.sessionToken },
         'Registered. Save your Master Key now; it is shown once.'
       );
     });
@@ -1039,7 +1076,7 @@ x-api-key: YOUR_SANDBOX_KEY
     options = options || {};
     return fetch(masterUrl() + path, {
       method: options.method || 'GET',
-      headers: { 'content-type': 'application/json', 'x-api-key': apiKey() },
+      headers: { 'content-type': 'application/json', 'x-api-key': apiKey(), 'x-session-token': (function () { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || '{}').sessionToken || ''; } catch (e) { return ''; } })() },
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined
     }).then(function (r) { return r.json().then(function (data) { if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status)); return data; }); });
   }
@@ -1153,6 +1190,116 @@ x-api-key: YOUR_SANDBOX_KEY
   });
   var origUnlock = unlock;
   unlock = function (session, message, remember) { origUnlock(session, message, remember); loadConsole(); };
+
+  function devAuthCall(path, body) {
+    return fetch(masterUrl() + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json().then(function (data) { if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status)); return data; }); });
+  }
+  function finishDevAuth(account, message) {
+    unlock({ masterId: account.masterId, masterKey: account.masterKey || '', masterUrl: account.masterUrl || masterUrl(), sessionToken: account.sessionToken }, message || 'Signed in.', false);
+  }
+  function b64urlEncodeDev(buffer) {
+    var bytes = new Uint8Array(buffer); var binary = '';
+    bytes.forEach(function (b) { binary += String.fromCharCode(b); });
+    return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  }
+  function b64urlDecodeDev(text) {
+    var b64 = String(text).replaceAll('-', '+').replaceAll('_', '/');
+    while (b64.length % 4) b64 += '=';
+    var binary = atob(b64); var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes.buffer;
+  }
+  var devEmailPendingId = null;
+  document.getElementById('emailRegisterButton').addEventListener('click', function () {
+    if (!document.getElementById('acceptTerms').checked) { document.getElementById('devAuthStatus').textContent = 'Accept the Tester Terms and Policy first.'; return; }
+    devAuthCall('/v1/auth/email/register', { name: field('regName'), email: field('regEmail'), password: field('regPassword'), acceptTerms: true, captchaId: captchaState.reg.id, captchaAnswer: field('regCaptchaAnswer'), captchaToken: captchaState.reg.token }).then(function (pending) {
+      devEmailPendingId = pending.pendingId;
+      document.getElementById('regTotpSetup').style.display = 'block';
+      document.getElementById('regTotpSecret').textContent = pending.totpSecret;
+      document.getElementById('emailVerifyButton').style.display = 'block';
+      document.getElementById('devAuthStatus').textContent = pending.note;
+      loadCaptcha('reg');
+    }).catch(function (e) { document.getElementById('devAuthStatus').textContent = 'Email registration failed: ' + e.message; loadCaptcha('reg'); });
+  });
+  document.getElementById('emailVerifyButton').addEventListener('click', function () {
+    devAuthCall('/v1/auth/email/verify-totp', { pendingId: devEmailPendingId, code: field('regTotpCode') })
+      .then(function (account) { finishDevAuth(account, 'Registered with Email and Password. Save your Master Key now; it is shown once.'); })
+      .catch(function (e) { document.getElementById('devAuthStatus').textContent = 'Verification failed: ' + e.message; });
+  });
+  document.getElementById('emailSignInButton').addEventListener('click', function () {
+    devAuthCall('/v1/auth/email/signin', { email: field('devEmail'), password: field('devPassword'), code: field('devTotpCode') })
+      .then(function (account) { finishDevAuth(account, 'Signed in with Email and Password.'); })
+      .catch(function (e) { document.getElementById('devSignInStatus').textContent = 'Sign in failed: ' + e.message; });
+  });
+  function devWalletSign(chain) {
+    if (chain === 'evm') {
+      if (!window.ethereum) throw new Error('EVM wallet not detected in this browser');
+      return window.ethereum.request({ method: 'eth_requestAccounts' }).then(function (accounts) {
+        return devAuthCall('/v1/auth/wallet/challenge', { chain: chain, address: accounts[0] }).then(function (ch) {
+          return window.ethereum.request({ method: 'personal_sign', params: [ch.message, accounts[0]] }).then(function (signature) { return { nonce: ch.nonce, signature: signature }; });
+        });
+      });
+    }
+    if (chain === 'stellar') {
+      if (!window.freighter) throw new Error('Freighter wallet not detected in this browser');
+      return window.freighter.requestAccess().then(function () { return window.freighter.getAddress(); }).then(function (r) {
+        var address = r.address || r;
+        return devAuthCall('/v1/auth/wallet/challenge', { chain: chain, address: address }).then(function (ch) {
+          return window.freighter.signMessage(ch.message).then(function (signed) { return { nonce: ch.nonce, signature: signed.signedMessage || signed }; });
+        });
+      });
+    }
+    if (!window.solana) throw new Error('Solana wallet not detected in this browser');
+    return window.solana.connect().then(function (r) {
+      return devAuthCall('/v1/auth/wallet/challenge', { chain: chain, address: r.publicKey.toString() }).then(function (ch) {
+        return window.solana.signMessage(new TextEncoder().encode(ch.message)).then(function (signed) {
+          var bytes = new Uint8Array(signed.signature || signed);
+          var alphabet = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+          var num = 0n; bytes.forEach(function (b) { num = (num << 8n) | BigInt(b); });
+          var out = ''; while (num > 0n) { out = alphabet[Number(num % 58n)] + out; num /= 58n; }
+          bytes.forEach(function (b) { if (b === 0) out = '1' + out; });
+          return { nonce: ch.nonce, signature: out };
+        });
+      });
+    });
+  }
+  document.querySelectorAll('[data-dev-wallet]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!document.getElementById('acceptTerms').checked) { document.getElementById('devAuthStatus').textContent = 'Accept the Tester Terms and Policy first.'; return; }
+      devWalletSign(b.getAttribute('data-dev-wallet')).then(function (proof) {
+        return devAuthCall('/v1/auth/wallet/verify', { nonce: proof.nonce, signature: proof.signature, acceptTerms: true, name: field('regName') || undefined });
+      }).then(function (account) { finishDevAuth(account, 'Registered with Wallet. Save your Master Key now; it is shown once.'); })
+        .catch(function (e) { document.getElementById('devAuthStatus').textContent = 'Wallet registration failed: ' + e.message; });
+    });
+  });
+  document.querySelectorAll('[data-dev-wallet-signin]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      devWalletSign(b.getAttribute('data-dev-wallet-signin')).then(function (proof) {
+        return devAuthCall('/v1/auth/wallet/verify', { nonce: proof.nonce, signature: proof.signature });
+      }).then(function (account) { finishDevAuth(account, 'Signed in with Wallet.'); })
+        .catch(function (e) { document.getElementById('devSignInStatus').textContent = 'Wallet sign in failed: ' + e.message; });
+    });
+  });
+  document.getElementById('passkeyRegisterButton').addEventListener('click', function () {
+    if (!window.PublicKeyCredential) { document.getElementById('devAuthStatus').textContent = 'Passkeys are not available in this browser.'; return; }
+    if (!document.getElementById('acceptTerms').checked) { document.getElementById('devAuthStatus').textContent = 'Accept the Tester Terms and Policy first.'; return; }
+    devAuthCall('/v1/auth/passkey/register/options', { name: field('regName'), email: field('regEmail') || undefined }).then(function (options) {
+      return navigator.credentials.create({ publicKey: { challenge: b64urlDecodeDev(options.challenge), rp: { name: 'Oruva Intents', id: location.hostname }, user: { id: new TextEncoder().encode(options.pendingId), name: field('regName') || 'oruva-dev', displayName: field('regName') || 'Oruva developer' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], attestation: 'none', authenticatorSelection: { userVerification: 'preferred', residentKey: 'preferred' } } }).then(function (cred) {
+        return devAuthCall('/v1/auth/passkey/register/verify', { pendingId: options.pendingId, acceptTerms: true, attestationObject: b64urlEncodeDev(cred.response.attestationObject), clientDataJSON: b64urlEncodeDev(cred.response.clientDataJSON) });
+      });
+    }).then(function (account) { finishDevAuth(account, 'Registered with Passkey. Save your Master Key now; it is shown once.'); })
+      .catch(function (e) { document.getElementById('devAuthStatus').textContent = 'Passkey registration failed: ' + e.message; });
+  });
+  document.getElementById('passkeySignInButton').addEventListener('click', function () {
+    if (!window.PublicKeyCredential) { document.getElementById('devSignInStatus').textContent = 'Passkeys are not available in this browser.'; return; }
+    devAuthCall('/v1/auth/passkey/options', {}).then(function (options) {
+      return navigator.credentials.get({ publicKey: { challenge: b64urlDecodeDev(options.challenge), rpId: location.hostname, userVerification: 'preferred' } }).then(function (cred) {
+        return devAuthCall('/v1/auth/passkey/verify', { pendingId: options.pendingId, credentialId: b64urlEncodeDev(cred.rawId), authenticatorData: b64urlEncodeDev(cred.response.authenticatorData), clientDataJSON: b64urlEncodeDev(cred.response.clientDataJSON), signature: b64urlEncodeDev(cred.response.signature) });
+      });
+    }).then(function (account) { finishDevAuth(account, 'Signed in with Passkey.'); })
+      .catch(function (e) { document.getElementById('devSignInStatus').textContent = 'Passkey sign in failed: ' + e.message; });
+  });
 
   document.getElementById('deadline').value = new Date(Date.now() + 86400000).toISOString();
   document.getElementById('idempotencyKey').value =

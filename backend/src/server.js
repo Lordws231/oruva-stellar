@@ -277,6 +277,68 @@ export function createTesterHttpServer({
         sendJson(response, 200, openApiSpec());
         return;
       }
+      if (method === 'POST' && path === '/tester/v1/auth/email/register') {
+        const body = await readJsonBody(request);
+        if (!(await verifyCaptcha(body))) { sendJson(response, 400, { error: 'captcha verification failed' }); return; }
+        sendJson(response, 201, api.emailRegister({ body }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/auth/email/verify-totp') {
+        sendJson(response, 201, api.emailVerifyTotp({ body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/auth/email/signin') {
+        sendJson(response, 200, api.emailSignIn({ body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/auth/wallet/challenge') {
+        sendJson(response, 200, api.walletChallenge({ body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/auth/wallet/verify') {
+        sendJson(response, 200, api.walletVerify({ body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/auth/passkey/register/options') {
+        sendJson(response, 200, api.passkeyRegisterOptions({ body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/auth/passkey/register/verify') {
+        sendJson(response, 201, api.passkeyRegisterVerify({ body: await readJsonBody(request), host: String(request.headers.host ?? '').split(':')[0] }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/auth/passkey/options') {
+        sendJson(response, 200, api.passkeyOptions({ body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/auth/passkey/verify') {
+        sendJson(response, 200, api.passkeyVerify({ body: await readJsonBody(request), host: String(request.headers.host ?? '').split(':')[0] }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/account/auth/methods') {
+        sendJson(response, 200, api.authMethods({ headers: request.headers }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/account/auth/totp/setup') {
+        sendJson(response, 200, api.totpSetup({ headers: request.headers }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/account/auth/totp/verify') {
+        sendJson(response, 200, api.totpVerifySetup({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/account/auth/email/link') {
+        sendJson(response, 200, api.linkEmail({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/account/auth/wallet/link') {
+        sendJson(response, 200, api.linkWallet({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/account/auth/passkey/link') {
+        sendJson(response, 200, api.linkPasskey({ headers: request.headers, body: await readJsonBody(request), host: String(request.headers.host ?? '').split(':')[0] }));
+        return;
+      }
       if (method === 'POST' && path === '/tester/v1/keys') {
         sendJson(response, 201, api.issueTesterKey({ body: await readJsonBody(request) }));
         return;
