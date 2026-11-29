@@ -112,7 +112,7 @@ curl -X POST "$BASE/tester/v1/intents/&lt;intentId&gt;/simulate-fill" \
 
   <section id="authentication">
     <h2>Authentication</h2>
-    <p>Four sign-in and sign-up options: Master ID and Master Key; Email and Password; Wallet; Passkey.</p>
+    <p>Sign up with Email and Password or Wallet. Sign in with Master ID and Master Key, Email and Password, Wallet, or Passkey. Master credentials are issued after registration, and a passkey is added later in Profile.</p>
     <ul>
       <li><strong>Master ID and Master Key:</strong> <code>POST /register</code> and <code>POST /signin</code>. API calls send the key in <code>x-api-key</code>.</li>
       <li><strong>Email and Password:</strong> <code>POST /auth/email/register</code> returns an authenticator secret; finish with <code>POST /auth/email/verify-totp</code>. Sign in with <code>POST /auth/email/signin</code> using email, password and the authenticator code. The authenticator is mandatory for email accounts.</li>

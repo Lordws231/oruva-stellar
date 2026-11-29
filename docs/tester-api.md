@@ -118,7 +118,7 @@ Errors are plain messages. Common cases:
 
 ## Authentication options
 
-Four sign-in and sign-up options are supported:
+Sign up with Email and Password or Wallet. Sign in with Master ID and Master Key, Email and Password, Wallet, or Passkey. Master credentials are issued after registration, and a passkey is added later in Profile:
 
 - Master ID and Master Key: `POST /tester/v1/register`, `POST /tester/v1/signin`. API calls send `x-api-key`.
 - Email and Password: `POST /tester/v1/auth/email/register` returns an authenticator secret; finish with `POST /tester/v1/auth/email/verify-totp`. Sign in with `POST /tester/v1/auth/email/signin` using email, password and authenticator code. The authenticator is mandatory for email accounts.

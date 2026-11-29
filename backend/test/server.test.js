@@ -29,7 +29,8 @@ test('tester server serves health, dashboard and docs', async () => {
     assert.equal(home.includes('—'), false);
 
     const register = await fetch(`${base}/register`).then((r) => r.text());
-    assert.match(register, /Register &amp; Generate Master Credentials/);
+    assert.match(register, /Register with Email and Password/);
+    assert.doesNotMatch(register, /Register &amp; Generate Master Credentials/);
     assert.match(register, /document\.documentElement\.dataset\.view/);
     const signin = await fetch(`${base}/signin`).then((r) => r.text());
     assert.match(signin, /Welcome back/);

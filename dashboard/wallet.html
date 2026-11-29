@@ -126,14 +126,18 @@
 
   <section id="authSection">
     <div class="card">
-      <h2>Choose how to sign in or sign up</h2>
-      <div class="shortcuts" style="grid-template-columns:repeat(4,1fr)">
+      <h2 id="authChooserTitle">Choose how to sign in</h2>
+      <div class="shortcuts" style="grid-template-columns:repeat(2,1fr);margin-bottom:12px">
+        <button type="button" data-auth-mode="signin">Sign in</button>
+        <button type="button" data-auth-mode="signup" class="secondary">Sign up</button>
+      </div>
+      <div class="shortcuts" id="authMethodButtons" style="grid-template-columns:repeat(4,1fr)">
         <button type="button" data-auth-method="master">Master ID and Master Key</button>
         <button type="button" data-auth-method="email" class="secondary">Email and Password</button>
         <button type="button" data-auth-method="wallet" class="secondary">Wallet</button>
         <button type="button" data-auth-method="passkey" class="secondary">Passkey</button>
       </div>
-      <p class="sub">Email and password accounts set up an authenticator immediately at registration. Other methods can add an authenticator and extra sign-in options later in Profile.</p>
+      <p class="sub" id="authChooserNote">New here? Sign up with Email and Password or Wallet. Your Master ID and Master Key are issued after registration, and you can add a passkey later in Profile.</p>
     </div>
     <div class="card" id="emailAuthCard" style="display:none">
       <h2>Email and Password</h2>
@@ -173,14 +177,8 @@
     </div>
     <div class="card" id="passkeyAuthCard" style="display:none">
       <h2>Passkey</h2>
-      <p class="sub">Use your device passkey to sign in or create an account. Your passkey stays on your device.</p>
-      <label for="passkeyAuthName">Full name (sign up)</label>
-      <input id="passkeyAuthName" type="text" autocomplete="name">
-      <label for="passkeyAuthEmail">Email (sign up, optional)</label>
-      <input id="passkeyAuthEmail" type="email" autocomplete="email">
-      <label style="font-weight:600"><input id="passkeyAuthTerms" type="checkbox" style="width:auto"> I accept the <a href="terms.html" target="_blank" rel="noopener">Oruva Intents Tester Terms and Policy</a> (sign up).</label>
-      <button type="button" id="passkeySignUpButton" class="wide">Sign up with Passkey</button>
-      <button type="button" id="passkeySignInButton" class="wide secondary">Sign in with Passkey</button>
+      <p class="sub">Use the passkey you added in Profile to sign in. New users sign up with Email and Password or Wallet first, then add a passkey in Profile.</p>
+      <button type="button" id="passkeySignInButton" class="wide">Sign in with Passkey</button>
       <p class="status" id="passkeyAuthStatus"></p>
     </div>
     <div class="card" id="signInCard">
@@ -592,8 +590,7 @@
   loadCaptcha('signin'); loadCaptcha('signup');
 
   function showAuth(signUp) {
-    el('signInCard').style.display = signUp ? 'none' : 'block';
-    el('signUpCard').style.display = signUp ? 'block' : 'none';
+    setAuthMode(signUp ? 'signup' : 'signin');
     history.replaceState(null, '', signUp ? '#signup' : location.pathname);
   }
   el('showSignUpLink').addEventListener('click', function (e) { e.preventDefault(); showAuth(true); });
@@ -958,6 +955,37 @@
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey || '', sessionToken: account.sessionToken }));
     enterApp();
   }
+  var authMode = 'signin';
+  function setAuthMode(mode) {
+    authMode = mode;
+    el('authChooserTitle').textContent = mode === 'signup' ? 'Create your wallet account' : 'Choose how to sign in';
+    document.querySelectorAll('[data-auth-mode]').forEach(function (x) { x.classList.toggle('secondary', x.getAttribute('data-auth-mode') !== mode); });
+    document.querySelectorAll('[data-auth-method]').forEach(function (x) {
+      var method = x.getAttribute('data-auth-method');
+      x.style.display = mode === 'signup' && (method === 'master' || method === 'passkey') ? 'none' : '';
+    });
+    el('authMethodButtons').style.gridTemplateColumns = mode === 'signup' ? 'repeat(2,1fr)' : 'repeat(4,1fr)';
+    el('emailSignInButton').style.display = mode === 'signup' ? 'none' : '';
+    el('emailSignUpButton').style.display = mode === 'signup' ? '' : 'none';
+    if (mode === 'signin') el('emailVerifyButton').style.display = 'none';
+    el('signUpCard').style.display = 'none';
+    if (mode === 'signup') {
+      el('signInCard').style.display = 'none';
+      el('passkeyAuthCard').style.display = 'none';
+      el('walletAuthCard').style.display = 'none';
+      el('emailAuthCard').style.display = 'block';
+      document.querySelectorAll('[data-auth-method]').forEach(function (x) { x.classList.toggle('secondary', x.getAttribute('data-auth-method') !== 'email'); });
+    } else {
+      el('emailAuthCard').style.display = 'none';
+      el('walletAuthCard').style.display = 'none';
+      el('passkeyAuthCard').style.display = 'none';
+      el('signInCard').style.display = 'block';
+      document.querySelectorAll('[data-auth-method]').forEach(function (x) { x.classList.toggle('secondary', x.getAttribute('data-auth-method') !== 'master'); });
+    }
+  }
+  document.querySelectorAll('[data-auth-mode]').forEach(function (b) {
+    b.addEventListener('click', function () { setAuthMode(b.getAttribute('data-auth-mode')); });
+  });
   document.querySelectorAll('[data-auth-method]').forEach(function (b) {
     b.addEventListener('click', function () {
       var method = b.getAttribute('data-auth-method');
@@ -1056,15 +1084,6 @@
       authenticatorSelection: { userVerification: 'preferred', residentKey: 'preferred' }
     } });
   }
-  el('passkeySignUpButton').addEventListener('click', function () {
-    if (!window.PublicKeyCredential) { el('passkeyAuthStatus').textContent = 'Passkeys are not available in this browser.'; return; }
-    if (!el('passkeyAuthTerms').checked) { el('passkeyAuthStatus').textContent = 'Please accept the Tester Terms and Policy.'; return; }
-    api('/auth/passkey/register/options', 'POST', { name: el('passkeyAuthName').value.trim(), email: el('passkeyAuthEmail').value.trim() || undefined }).then(function (options) {
-      return passkeyCreate(options.pendingId, options.challenge, el('passkeyAuthName').value.trim()).then(function (cred) {
-        return api('/auth/passkey/register/verify', 'POST', { pendingId: options.pendingId, acceptTerms: true, attestationObject: b64urlEncode(cred.response.attestationObject), clientDataJSON: b64urlEncode(cred.response.clientDataJSON) });
-      });
-    }).then(finishAuth).catch(function (e) { el('passkeyAuthStatus').textContent = 'Passkey sign up failed: ' + e.message; });
-  });
   el('passkeySignInButton').addEventListener('click', function () {
     if (!window.PublicKeyCredential) { el('passkeyAuthStatus').textContent = 'Passkeys are not available in this browser.'; return; }
     api('/auth/passkey/options', 'POST', {}).then(function (options) {

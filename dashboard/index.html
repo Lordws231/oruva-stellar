@@ -257,7 +257,7 @@ x-api-key: YOUR_SANDBOX_KEY
     <div class="auth-grid">
       <div class="auth-card">
         <h1>Register for Oruva Intents</h1>
-        <p>Get your Master credentials to integrate Oruva Intents into your app. State your desired outcome, solvers compete to fulfill, settlement is verified.</p>
+        <p>Register with Email and Password or Wallet to integrate Oruva Intents into your app. Your Master ID and Master Key are issued after registration.</p>
         <h2>Organization Registration</h2>
         <label for="regName">Business, Organization or Platform name</label>
         <input id="regName" type="text" placeholder="e.g. FinTech Nigeria Ltd" autocomplete="organization">
@@ -275,10 +275,8 @@ x-api-key: YOUR_SANDBOX_KEY
           <button type="button" id="regCaptchaRefresh" class="secondary eye-btn">New question</button>
         </div>
         <div id="regTurnstile"></div>
-        <div class="actions">
-          <button type="button" id="registerButton" class="wide">Register &amp; Generate Master Credentials</button>
-        </div>
-        <h2 style="margin-top:18px">Or register with Email and Password</h2>
+        <h2 style="margin-top:18px">Register with Email and Password</h2>
+        <p class="hint">Your Master ID and Master Key are issued after registration and shown once. New accounts do not need Master credentials or a passkey to sign up.</p>
         <p class="hint">Email and password accounts set up an authenticator immediately at registration.</p>
         <label for="regPassword">Password</label>
         <input id="regPassword" type="password" placeholder="At least 8 characters" autocomplete="new-password">
@@ -291,12 +289,11 @@ x-api-key: YOUR_SANDBOX_KEY
           <button type="button" id="emailRegisterButton" class="wide secondary">Register with Email and Password</button>
           <button type="button" id="emailVerifyButton" class="wide" style="display:none">Verify authenticator and finish</button>
         </div>
-        <h2 style="margin-top:18px">Or register with Wallet or Passkey</h2>
+        <h2 style="margin-top:18px">Or register with Wallet</h2>
         <div class="actions">
           <button type="button" data-dev-wallet="stellar" class="secondary">Stellar wallet</button>
           <button type="button" data-dev-wallet="evm" class="secondary">EVM wallet</button>
           <button type="button" data-dev-wallet="solana" class="secondary">Solana wallet</button>
-          <button type="button" id="passkeyRegisterButton" class="secondary">Passkey</button>
         </div>
         <p class="hint" id="devAuthStatus"></p>
         <p class="hint">By registering you agree to the Oruva Terms &amp; Developer Policy. Credentials are securely generated after registration.</p>
@@ -313,7 +310,7 @@ x-api-key: YOUR_SANDBOX_KEY
           </div>
         </div>
         <div class="receive-box">
-          <p style="margin:0">After registration you will receive:<br>Master ID &middot; Master Key (secret) &middot; Master URL endpoint</p>
+          <p style="margin:0">After registration you will receive:<br>Master ID &middot; Master Key (secret) &middot; Master URL endpoint<br>Add a passkey later in Profile for faster sign in.</p>
         </div>
         <div class="mini-features">
           <div><strong>1Click Intent</strong></div>
@@ -824,27 +821,6 @@ x-api-key: YOUR_SANDBOX_KEY
     });
   }
 
-  document.getElementById('registerButton').addEventListener('click', function () {
-    if (!document.getElementById('acceptTerms').checked) {
-      show('Registration was not sent.', { error: 'Accept the Oruva Intents Tester Terms and Policy first.' });
-      return;
-    }
-    gateCall('/v1/register', {
-      businessName: field('regName'),
-      email: field('regEmail'),
-      acceptTerms: true,
-      captchaId: captchaState.reg.id,
-      captchaAnswer: field('regCaptchaAnswer'),
-      captchaToken: captchaState.reg.token
-    }, 'Registration').then(function (account) {
-      loadCaptcha('reg');
-      if (!account) return;
-      unlock(
-        { masterId: account.masterId, masterKey: account.masterKey, masterUrl: account.masterUrl, sessionToken: account.sessionToken },
-        'Registered. Save your Master Key now; it is shown once.'
-      );
-    });
-  });
 
   document.getElementById('signInButton').addEventListener('click', function () {
     var masterId = field('signInMasterId');
@@ -1280,16 +1256,6 @@ x-api-key: YOUR_SANDBOX_KEY
       }).then(function (account) { finishDevAuth(account, 'Signed in with Wallet.'); })
         .catch(function (e) { document.getElementById('devSignInStatus').textContent = 'Wallet sign in failed: ' + e.message; });
     });
-  });
-  document.getElementById('passkeyRegisterButton').addEventListener('click', function () {
-    if (!window.PublicKeyCredential) { document.getElementById('devAuthStatus').textContent = 'Passkeys are not available in this browser.'; return; }
-    if (!document.getElementById('acceptTerms').checked) { document.getElementById('devAuthStatus').textContent = 'Accept the Tester Terms and Policy first.'; return; }
-    devAuthCall('/v1/auth/passkey/register/options', { name: field('regName'), email: field('regEmail') || undefined }).then(function (options) {
-      return navigator.credentials.create({ publicKey: { challenge: b64urlDecodeDev(options.challenge), rp: { name: 'Oruva Intents', id: location.hostname }, user: { id: new TextEncoder().encode(options.pendingId), name: field('regName') || 'oruva-dev', displayName: field('regName') || 'Oruva developer' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], attestation: 'none', authenticatorSelection: { userVerification: 'preferred', residentKey: 'preferred' } } }).then(function (cred) {
-        return devAuthCall('/v1/auth/passkey/register/verify', { pendingId: options.pendingId, acceptTerms: true, attestationObject: b64urlEncodeDev(cred.response.attestationObject), clientDataJSON: b64urlEncodeDev(cred.response.clientDataJSON) });
-      });
-    }).then(function (account) { finishDevAuth(account, 'Registered with Passkey. Save your Master Key now; it is shown once.'); })
-      .catch(function (e) { document.getElementById('devAuthStatus').textContent = 'Passkey registration failed: ' + e.message; });
   });
   document.getElementById('passkeySignInButton').addEventListener('click', function () {
     if (!window.PublicKeyCredential) { document.getElementById('devSignInStatus').textContent = 'Passkeys are not available in this browser.'; return; }
