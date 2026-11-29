@@ -984,6 +984,7 @@
       el('emailAuthCard').style.display = method === 'email' ? 'block' : 'none';
       el('walletAuthCard').style.display = method === 'wallet' ? 'block' : 'none';
       el('passkeyAuthCard').style.display = method === 'passkey' ? 'block' : 'none';
+      document.querySelectorAll('[data-auth-method]').forEach(function (x) { x.classList.toggle('secondary', x !== b); });
     });
   });
   var emailPendingId = null;
