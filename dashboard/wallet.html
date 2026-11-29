@@ -70,6 +70,26 @@
   footer { background:#dbe9fa; padding:16px 22px; color:var(--navy); font-weight:600; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:auto; }
   footer a { color:var(--navy); text-decoration:none; margin-left:14px; }
   .view { display:none; }
+  .coin { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:50%; background:linear-gradient(135deg,#0057d9,#062a5e); color:#fff; font-weight:800; font-size:.8rem; margin-right:10px; flex:0 0 38px; }
+  .coin.gold { background:linear-gradient(135deg,#c9a227,#8a6d12); }
+  .coin.green { background:linear-gradient(135deg,#0a8a5f,#075e3f); }
+  .hero-balance { background:linear-gradient(135deg,#062a5e,#0057d9); color:#fff; border:none; }
+  .hero-balance h2, .hero-balance .balance-total { color:#fff; }
+  .hero-balance .sub, .hero-balance .muted { color:#cfe2fb; }
+  .hero-balance .pill { background:rgba(255,255,255,.18); color:#fff; }
+  .action-row { display:flex; gap:18px; margin-top:16px; }
+  .action-item { text-align:center; }
+  .action-circle { width:54px; height:54px; border-radius:50%; padding:0; font-size:1.2rem; background:#fff; color:var(--blue); }
+  .action-item span { display:block; margin-top:6px; font-size:.85rem; font-weight:700; color:#fff; }
+  .swap-card { border-radius:24px; box-shadow:0 18px 44px rgba(6,42,94,.14); }
+  .swap-card select { border-radius:999px; font-weight:800; color:var(--navy); background:#f7fbff; }
+  .swap-card .panel { border-radius:20px; background:#f2f7fe; }
+  .swap-card .amt-row input { border:none; background:transparent; font-size:1.7rem; }
+  .reverse { background:linear-gradient(135deg,#0057d9,#062a5e); box-shadow:0 8px 20px rgba(6,42,94,.25); }
+  .cta-gradient { background:linear-gradient(90deg,#0057d9,#062a5e); }
+  .status-chip { border-radius:999px; padding:4px 10px; font-size:.78rem; font-weight:800; background:var(--sky); color:var(--navy); }
+  .status-chip.ok { background:#dcf5ea; color:#075e3f; }
+  .status-chip.warn { background:#fff3cd; color:#7a5c00; }
   .view.active { display:block; }
 </style>
 <script>
@@ -141,7 +161,7 @@
   <section id="appSection" style="display:none">
     <div class="view" id="view-home">
       <div class="grid2">
-        <div class="card">
+        <div class="card hero-balance">
           <h2>Home</h2>
           <p class="sub" id="homeGreeting">Welcome.</p>
           <p class="muted">Total balance</p>
@@ -149,10 +169,10 @@
           <p class="sub">Wallet connection: <span class="pill green" id="walletConnStatus">Oruva sandbox account connected</span></p>
           <p class="sub">Security: <span class="pill">Turnstile protected</span> <span class="pill">Testnet sandbox</span></p>
           <p class="sub" id="networkStatus">Network status: checking...</p>
-          <div class="shortcuts">
-            <button type="button" data-goto="swap">Swap</button>
-            <button type="button" data-goto="wallet">Send</button>
-            <button type="button" data-goto="wallet">Receive</button>
+          <div class="action-row">
+            <div class="action-item"><button type="button" class="action-circle" data-goto="wallet" aria-label="Receive">&#8595;</button><span>Receive</span></div>
+            <div class="action-item"><button type="button" class="action-circle" data-goto="wallet" aria-label="Send">&#8593;</button><span>Send</span></div>
+            <div class="action-item"><button type="button" class="action-circle" data-goto="swap" aria-label="Swap">&#8646;</button><span>Swap</span></div>
           </div>
         </div>
         <div class="card">
@@ -180,7 +200,7 @@
           <h3>Saved destinations</h3>
           <div id="savedDestinations" class="addr-book"><p class="sub">None saved.</p></div>
         </div>
-        <div class="card">
+        <div class="card swap-card">
           <h2>Intent builder</h2>
           <div class="panel">
             <span class="lbl">YOU PAY</span>
@@ -207,7 +227,7 @@
             <option value="EXACT_OUTPUT">Exact output: I know what I must receive</option>
             <option value="FLEX_INPUT">Flex input: flexible deposit amount</option>
           </select>
-          <button type="button" id="swapQuoteButton" class="wide">Continue</button>
+          <button type="button" id="swapQuoteButton" class="wide cta-gradient">Continue</button>
           <p class="status" id="swapStatus"></p>
         </div>
         <div class="card">
@@ -216,7 +236,7 @@
           <div id="confirmPanel" style="display:none">
             <h3>Confirm your intent</h3>
             <table class="quote" id="confirmTable"></table>
-            <button type="button" id="confirmSwapButton" class="wide">Confirm Swap</button>
+            <button type="button" id="confirmSwapButton" class="wide cta-gradient">Confirm Swap</button>
           </div>
           <div id="executionPanel" style="display:none">
             <h3>Execution tracker</h3>
@@ -503,7 +523,7 @@
       if (!q) return true;
       return (t.symbol + ' ' + t.chainId + ' ' + t.assetId).toLowerCase().includes(q);
     }).map(function (t) {
-      return '<div class="asset-row"><span><strong>' + t.symbol + '</strong> <span class="muted">' + t.chainId + '</span><br><span class="muted">' + t.assetId + '</span></span><span>' + (t.priceUsd ? '$' + t.priceUsd : '') + '</span></div>';
+      return '<div class="asset-row"><span><span class="coin">' + t.symbol.slice(0, 2) + '</span><strong>' + t.symbol + '</strong> <span class="muted">' + t.chainId + '</span><br><span class="muted">' + t.assetId + '</span></span><span>' + (t.priceUsd ? '$' + t.priceUsd : '') + '</span></div>';
     }).join('');
     el('exploreList').innerHTML = rows || '<p class="sub">No assets match.</p>';
   }
@@ -517,7 +537,7 @@
   }
   function renderPopular() {
     var popular = tokens.slice(0, 8);
-    var html = popular.map(function (t) { return '<div class="asset-row"><span><strong>' + t.symbol + '</strong> <span class="muted">' + t.chainId + '</span></span><span>' + (t.priceUsd ? '$' + t.priceUsd : '') + '</span></div>'; }).join('');
+    var html = popular.map(function (t) { return '<div class="asset-row"><span><span class="coin">' + t.symbol.slice(0, 2) + '</span><strong>' + t.symbol + '</strong> <span class="muted">' + t.chainId + '</span></span><span>' + (t.priceUsd ? '$' + t.priceUsd : '') + '</span></div>'; }).join('');
     el('popularAssets').innerHTML = html;
     el('discoverPopular').innerHTML = html;
   }
@@ -528,7 +548,7 @@
       var whole = t ? fromMinor(balances[assetId], t.decimals) : balances[assetId];
       var usd = t && t.priceUsd ? Number(whole) * Number(t.priceUsd) : 0;
       total += usd;
-      return '<div class="asset-row"><span><strong>' + (t ? t.symbol : assetId) + '</strong> <span class="muted">' + (t ? t.chainId : '') + '</span></span><span>' + whole + fmtUsd(usd) + '</span></div>';
+      return '<div class="asset-row"><span><span class="coin">' + (t ? t.symbol.slice(0, 2) : '?') + '</span><strong>' + (t ? t.symbol : assetId) + '</strong> <span class="muted">' + (t ? t.chainId : '') + '</span></span><span>' + whole + fmtUsd(usd) + '</span></div>';
     }).join('');
     el('balancesList').innerHTML = rows || '<p class="sub">No balances yet. Use Receive to fund this sandbox account.</p>';
     el('totalBalance').textContent = '$' + total.toFixed(2);

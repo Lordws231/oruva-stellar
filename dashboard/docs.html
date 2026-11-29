@@ -8,7 +8,7 @@
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef4fc; color: #12263f; min-height: 100vh; display: flex; flex-direction: column; }
-  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; flex: 1 0 auto; width: 100%; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; flex: 1 0 auto; width: 100%; }
   h1 { font-size: 1.5rem; margin: 0 0 8px; }
   h2 { font-size: 1.1rem; margin: 24px 0 8px; }
   p, li { line-height: 1.55; }
@@ -20,6 +20,15 @@
   table { border-collapse: collapse; width: 100%; }
   th, td { border: 1px solid #d7dedb; padding: 8px; text-align: left; vertical-align: top; }
   a { color: #0057d9; }
+  .docs-layout { display:grid; grid-template-columns:240px 1fr; gap:26px; align-items:start; }
+  @media (max-width:860px){ .docs-layout{grid-template-columns:1fr;} .docs-side{position:static !important;} }
+  .docs-side { position:sticky; top:84px; background:#fff; border:1px solid #d7e3f2; border-radius:16px; padding:16px; }
+  .docs-side h3 { color:#062a5e; margin:10px 0 6px; font-size:.9rem; }
+  .docs-side a { display:block; color:#12263f; text-decoration:none; padding:5px 0; font-weight:600; }
+  .docs-side a:hover { color:#0057d9; }
+  pre { background:#062a5e; color:#eaf2fe; border-radius:14px; padding:16px; overflow:auto; }
+  code { background:#dcebfb; border-radius:6px; padding:1px 5px; }
+  pre code { background:transparent; }
 </style>
 </head>
 <body>
@@ -31,7 +40,14 @@
     <a href="/status">Status</a>
   </span>
 </nav>
-<main>
+<main><div class="docs-layout"><aside class="docs-side">
+  <h3>Getting Started</h3>
+  <a href="#quickstart">Quickstart</a><a href="#api-reference">Authentication</a><a href="#api-reference">Environments</a>
+  <h3>Core APIs</h3>
+  <a href="#api-reference">API Reference</a><a href="#webhooks">Webhooks</a><a href="#sdks">SDKs</a>
+  <h3>Resources</h3>
+  <a href="#changelog">Changelog</a><a href="/status">Status</a><a href="mailto:admin@oruva.com.ng">Support</a>
+</aside><div class="docs-content">
   <h1>Oruva Intents Tester Docs</h1>
   <p>Use and test Oruva Intents on Stellar testnet. Back to the <a href="/dev">developer page</a>, open the <a href="/wallet">wallet</a>, or return to the <a href="/">landing page</a>.</p>
 
@@ -44,7 +60,7 @@
   </div>
 
   <section>
-    <h2>Quickstart</h2>
+    <h2 id="quickstart">Quickstart</h2>
     <p>Issue a sandbox key, then run quote, submit and simulate-fill:</p>
     <pre>curl -X POST "$BASE/tester/v1/keys" -H 'content-type: application/json' \
   -d '{"label":"my-app"}'
@@ -158,7 +174,7 @@ print(r.json())</pre>
     <h2>Changelog</h2>
     <p>Nov 28, 2026: Developer portal with applications, API logs, usage analytics, signed webhooks, API Playground and OpenAPI spec. Chain registry expanded to 72 chains and 91 assets including Supra. Cloudflare Turnstile on registration and sign-in. Fee policy: users pay all fees plus the 10% Oruva platform fee. Ramp minimum $0.5 with $5 route minimums where fixed costs require it.</p>
   </section>
-</main>
+</div></div></main>
 <footer style="background:#dbe9fa;padding:16px 22px;color:#062a5e;font-weight:600;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:auto">
   <span>&copy; 2026 Oruva Intents &middot; intents.oruva.com.ng</span>
   <span><a href="/terms.html">Terms</a> &middot; <a href="/status">Status</a></span>

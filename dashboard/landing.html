@@ -32,6 +32,8 @@
   .panel .lbl { font-size:.78rem; font-weight:800; color:var(--muted); letter-spacing:.06em; }
   .panel .row { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
   .panel .asset { font-weight:800; color:var(--navy); font-size:1.15rem; }
+  .coin { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:linear-gradient(135deg,#0057d9,#062a5e); color:#fff; font-weight:800; font-size:.75rem; margin-right:8px; vertical-align:middle; }
+  .coin.gold { background:linear-gradient(135deg,#c9a227,#8a6d12); }
   .panel .amt { font-weight:800; font-size:1.3rem; }
   .panel .sub { color:var(--muted); font-size:.88rem; }
   .swap-arrow { text-align:center; color:var(--blue); font-weight:800; margin:2px 0 8px; }
@@ -89,18 +91,19 @@
       <h2>What do you want to do?</h2>
       <div class="panel">
         <span class="lbl">YOU PAY</span>
-        <div class="row"><span class="asset">USDC</span><span class="amt">100.00</span></div>
+        <div class="row"><span class="asset"><span class="coin">US</span>USDC</span><span class="amt">100.00</span></div>
         <span class="sub">Ethereum</span>
       </div>
       <div class="swap-arrow">&#8595;</div>
       <div class="panel">
         <span class="lbl">YOU RECEIVE</span>
-        <div class="row"><span class="asset">SOL</span><span class="amt">-- SOL</span></div>
+        <div class="row"><span class="asset"><span class="coin gold">SO</span>SOL</span><span class="amt">-- SOL</span></div>
         <span class="sub">Solana. Final amount depends on the live quote.</span>
       </div>
       <div class="meta"><span>Estimated exchange rate</span><span>Live quote</span></div>
       <div class="meta"><span>Network and service fees</span><span>Shown before confirmation</span></div>
       <div class="meta"><span>Estimated completion</span><span>Provider estimate</span></div>
+      <a class="cta primary" href="/wallet" style="display:block;text-align:center;margin-top:12px">Continue</a>
       <p class="note">Illustrative interface only. Amounts and execution estimates are not live quotes.</p>
     </div>
   </section>

@@ -125,6 +125,20 @@
     .topnav { padding: 12px 16px; }
     .brandname { font-size: 1.2rem; }
   }
+  .console-grid { display:grid; grid-template-columns:230px 1fr; gap:18px; align-items:start; }
+  @media (max-width:860px){ .console-grid{grid-template-columns:1fr;} }
+  .console-sidebar { background:linear-gradient(180deg,#062a5e,#0a3a7d); border-radius:18px; padding:16px 12px; position:sticky; top:84px; }
+  .console-sidebar h3 { color:#fff; margin:4px 8px 12px; font-size:.95rem; }
+  .console-sidebar button { display:block; width:100%; text-align:left; background:transparent; color:#dbe9fa; border:none; border-radius:10px; padding:10px 12px; font-weight:650; cursor:pointer; }
+  .console-sidebar button:hover, .console-sidebar button.active { background:rgba(255,255,255,.14); color:#fff; }
+  .metric-card { border-top:4px solid #0057d9; }
+  .bars { display:flex; align-items:flex-end; gap:8px; height:120px; margin-top:12px; }
+  .bar-col { flex:1; text-align:center; }
+  .bar { background:linear-gradient(180deg,#0057d9,#062a5e); border-radius:8px 8px 0 0; min-height:6px; }
+  .bar-label { font-size:.72rem; color:#5b6b82; margin-top:6px; word-break:break-word; }
+  .log-table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  .log-table th { text-align:left; color:#5b6b82; padding:8px 6px; border-bottom:2px solid #d7e3f2; }
+  .log-table td { padding:8px 6px; border-bottom:1px solid #d7e3f2; }
 </style>
 </head>
 <script>
@@ -365,18 +379,21 @@ x-api-key: YOUR_SANDBOX_KEY
   <section class="platform-section" aria-labelledby="consoleHeading">
     <h2 id="consoleHeading">Developer Console</h2>
     <p>Environment: <strong>Sandbox</strong> (testnet simulation). Production is restricted until approval. Metrics below come from your actual sandbox records.</p>
-    <div class="pill-row" style="margin:10px 0">
-      <button type="button" class="secondary" data-console="overview">Overview</button>
-      <button type="button" class="secondary" data-console="applications">Applications</button>
-      <button type="button" class="secondary" data-console="playground">API Playground</button>
-      <button type="button" class="secondary" data-console="webhooks">Webhooks</button>
-      <button type="button" class="secondary" data-console="logs">API Logs</button>
-      <button type="button" class="secondary" data-console="usage">Usage &amp; Analytics</button>
-      <button type="button" class="secondary" data-console="networks">Networks &amp; Assets</button>
-      <button type="button" class="secondary" data-console="security">Security</button>
-      <button type="button" class="secondary" data-console="team">Team &amp; Access</button>
-      <button type="button" class="secondary" data-console="settings">Settings</button>
-    </div>
+    <div class="console-grid">
+    <aside class="console-sidebar">
+      <h3>Developer Console</h3>
+      <button type="button" class="active" data-console="overview">Overview</button>
+      <button type="button" data-console="applications">Applications</button>
+      <button type="button" data-console="playground">API Playground</button>
+      <button type="button" data-console="webhooks">Webhooks</button>
+      <button type="button" data-console="logs">API Logs</button>
+      <button type="button" data-console="usage">Usage &amp; Analytics</button>
+      <button type="button" data-console="networks">Networks &amp; Assets</button>
+      <button type="button" data-console="security">Security</button>
+      <button type="button" data-console="team">Team &amp; Access</button>
+      <button type="button" data-console="settings">Settings</button>
+    </aside>
+    <div class="console-main">
     <div id="console-overview">
       <div class="feature-grid" id="metricsGrid"><p class="hint">Loading metrics...</p></div>
     </div>
@@ -437,6 +454,8 @@ x-api-key: YOUR_SANDBOX_KEY
     <div id="console-usage" style="display:none">
       <h3>Usage &amp; Analytics</h3>
       <div id="usageDetail"></div>
+      <h4>Requests by endpoint</h4>
+      <div class="bars" id="usageChart"></div>
       <p class="hint">Billing: sandbox usage is never charged. Production plans, quotas and invoices apply only after production approval; API request charges stay separate from transaction execution fees.</p>
     </div>
     <div id="console-networks" style="display:none">
@@ -464,6 +483,8 @@ x-api-key: YOUR_SANDBOX_KEY
       <p class="hint">Reset clears your sandbox intents and records. It never affects production, which is not active for this account.</p>
       <div class="actions"><button type="button" id="resetSandboxButton" class="secondary">Reset sandbox</button></div>
       <p class="hint">Support: <a href="mailto:admin@oruva.com.ng">admin@oruva.com.ng</a> &middot; <a href="/status">API status</a></p>
+    </div>
+    </div>
     </div>
   </section>
 
@@ -1058,9 +1079,15 @@ x-api-key: YOUR_SANDBOX_KEY
       }).join('') : '<p class="hint">No deliveries yet.</p>';
     }).catch(function () {});
     consoleCall('/v1/account/logs').then(function (data) {
-      document.getElementById('logsList').innerHTML = data.logs.length ? data.logs.slice(0, 20).map(function (l) {
-        return '<div class="solver-row"><span>' + l.endpoint + '<br><span class="hint">' + l.at + ' &middot; ' + l.requestId + '</span></span><span>HTTP ' + l.httpStatus + ' &middot; ' + l.durationMs + ' ms</span></div>';
-      }).join('') : '<p class="hint">No API requests logged yet.</p>';
+      document.getElementById('logsList').innerHTML = data.logs.length ? '<table class="log-table"><tr><th>Endpoint</th><th>Status</th><th>Duration</th><th>Time</th></tr>' + data.logs.slice(0, 20).map(function (l) {
+        return '<tr><td>' + l.endpoint + '<br><span class="hint">' + l.requestId + '</span></td><td>HTTP ' + l.httpStatus + '</td><td>' + l.durationMs + ' ms</td><td>' + l.at + '</td></tr>';
+      }).join('') + '</table>' : '<p class="hint">No API requests logged yet.</p>';
+      var byEndpoint = {};
+      data.logs.forEach(function (l) { byEndpoint[l.endpoint] = (byEndpoint[l.endpoint] || 0) + 1; });
+      var maxCount = Math.max.apply(null, Object.values(byEndpoint).concat([1]));
+      document.getElementById('usageChart').innerHTML = Object.keys(byEndpoint).slice(0, 8).map(function (e) {
+        return '<div class="bar-col"><div class="bar" style="height:' + Math.round(byEndpoint[e] / maxCount * 100) + '%"></div><div class="bar-label">' + e.replace('POST /v1/', '').replace('GET /v1/', '') + '<br>' + byEndpoint[e] + '</div></div>';
+      }).join('');
     }).catch(function () {});
     fetch(masterUrl() + '/v1/tokens').then(function (r) { return r.json(); }).then(function (data) {
       var counts = {};
@@ -1075,6 +1102,7 @@ x-api-key: YOUR_SANDBOX_KEY
       ['overview', 'applications', 'playground', 'webhooks', 'logs', 'usage', 'networks', 'security', 'team', 'settings'].forEach(function (name) {
         document.getElementById('console-' + name).style.display = name === b.getAttribute('data-console') ? 'block' : 'none';
       });
+      document.querySelectorAll('[data-console]').forEach(function (x) { x.classList.toggle('active', x === b); });
     });
   });
   document.getElementById('createAppButton').addEventListener('click', function () {
