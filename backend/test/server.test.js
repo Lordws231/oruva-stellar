@@ -20,7 +20,7 @@ test('tester server serves health, dashboard and docs', async () => {
     assert.equal(health.liveMoney, false);
 
     const home = await fetch(`${base}/`).then((r) => r.text());
-    assert.match(home, /State your outcome/);
+    assert.match(home, /Start an Intent/);
     assert.match(home, /For Users/);
     assert.match(home, /For Developers/);
     assert.match(home, /Sign up/);
@@ -91,6 +91,28 @@ test('tester server runs the full sandbox flow over HTTP', async () => {
     assert.equal(signedIn.ok, true);
 
     const headers = { 'content-type': 'application/json', 'x-api-key': account.masterKey };
+
+    const app = await fetch(`${base}/tester/v1/account/applications`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ name: 'QA Wallet', category: 'wallet' }),
+    }).then((r) => r.json());
+    assert.ok(app.applicationId.startsWith('oruva-app-'));
+    assert.equal(app.environments.production, 'restricted');
+
+    const hook = await fetch(`${base}/tester/v1/account/webhooks`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ url: 'http://127.0.0.1:1/hook', events: ['intent.created'] }),
+    }).then((r) => r.json());
+    assert.ok(hook.signingSecret.startsWith('whsec_'));
+
+    const usage = await fetch(`${base}/tester/v1/account/usage`, { headers }).then((r) => r.json());
+    assert.equal(usage.activeApplications, 1);
+    assert.equal(usage.environment, 'sandbox');
+
+    const spec = await fetch(`${base}/tester/v1/openapi.json`).then((r) => r.json());
+    assert.equal(spec.openapi, '3.0.3');
 
     const quote = await fetch(`${base}/tester/v1/intents/quote`, {
       method: 'POST',

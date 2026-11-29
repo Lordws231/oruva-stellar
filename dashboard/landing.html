@@ -3,80 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oruva Intents: Choose your access</title>
+<title>Oruva Intents: One Intent. One Click. Multiple Possibilities.</title>
 <style>
-  :root { color-scheme: light; --navy:#062a5e; --blue:#0057d9; --blue-dark:#0043ab; --sky:#dcebfb; --ink:#12263f; --muted:#5b6b82; --line:#d7e3f2; --bg:#eef4fc; --card:#fff; }
+  :root { color-scheme: light; --navy:#062a5e; --blue:#0057d9; --sky:#dcebfb; --ink:#12263f; --muted:#5b6b82; --line:#d7e3f2; --bg:#eef4fc; --card:#fff; --gold:#c9a227; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
-  .topnav { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 22px; background:#f7fbff; border-bottom:1px solid var(--line); }
-  .brand { font-size:1.3rem; font-weight:800; color:var(--navy); text-decoration:none; }
-  .badge { background:var(--sky); color:var(--navy); border-radius:999px; padding:6px 12px; font-size:.82rem; font-weight:650; }
-  .navlinks { margin-left:auto; display:flex; gap:14px; align-items:center; }
-  .navlinks a { color:var(--blue); font-weight:650; text-decoration:none; }
-  main { max-width:980px; margin:0 auto; padding:34px 16px 44px; text-align:center; flex:1 0 auto; width:100%; }
-  h1 { color:var(--navy); font-size:clamp(1.7rem,4vw,2.5rem); margin:0 0 10px; }
-  .lede { color:var(--muted); max-width:640px; margin:0 auto 26px; line-height:1.55; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; text-align:left; }
-  .card { background:var(--card); border:1.5px solid #bcd4f5; border-radius:18px; padding:24px; box-shadow:0 14px 34px rgba(6,42,94,.09); }
-  .card h2 { color:var(--navy); margin:0 0 8px; font-size:1.3rem; }
-  .card p { line-height:1.55; margin:0 0 6px; }
-  .hint { font-size:.85rem; color:var(--muted); }
-  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:16px; }
-  .actions a { flex:1 1 120px; text-decoration:none; }
-  button { width:100%; padding:12px 16px; border:1.5px solid var(--blue); border-radius:10px; background:linear-gradient(180deg,#0a68f0,var(--blue-dark)); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
-  button.secondary { background:#fff; color:var(--blue-dark); }
-  ul { margin:10px 0 0; padding-left:18px; line-height:1.6; }
+  .topnav { display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding:14px 28px; background:#f7fbff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:10; }
+  .brand { display:flex; align-items:center; gap:12px; text-decoration:none; }
+  .brandmark { width:46px; height:46px; }
+  .brandname { font-size:1.45rem; font-weight:800; color:var(--navy); line-height:1.02; }
+  .brandpill { background:var(--sky); color:var(--navy); border-radius:999px; padding:6px 12px; font-size:.82rem; font-weight:650; }
+  .navlinks { display:flex; gap:18px; margin-left:auto; align-items:center; flex-wrap:wrap; }
+  .navlinks a { color:var(--ink); text-decoration:none; font-weight:600; }
+  .navbtn { border-radius:10px; padding:10px 18px; font-weight:700; text-decoration:none; border:1.5px solid var(--blue); color:var(--blue); background:#fff; }
+  .navbtn.primary { background:var(--blue); color:#fff; }
+  main { max-width:1080px; margin:0 auto; padding:34px 16px 44px; flex:1 0 auto; width:100%; }
+  .hero { text-align:center; padding:18px 0 8px; }
+  .hero h1 { color:var(--navy); font-size:2.3rem; letter-spacing:-.02em; margin:8px 0; }
+  .hero p.lead { font-size:1.12rem; color:var(--muted); max-width:720px; margin:0 auto 18px; line-height:1.55; }
+  .tagline { color:var(--blue); font-weight:800; letter-spacing:.04em; text-transform:uppercase; font-size:.85rem; }
+  .cta-row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin:16px 0 6px; }
+  .cta { border-radius:12px; padding:14px 26px; font-weight:800; text-decoration:none; font-size:1.02rem; }
+  .cta.primary { background:var(--blue); color:#fff; }
+  .cta.secondary { background:#fff; color:var(--blue); border:1.5px solid var(--blue); }
+  .widget { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; max-width:520px; margin:22px auto 6px; text-align:left; box-shadow:0 10px 30px rgba(6,42,94,.08); }
+  .widget h2 { margin:0 0 12px; color:var(--navy); font-size:1.05rem; }
+  .panel { background:#f7fbff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:10px; }
+  .panel .lbl { font-size:.78rem; font-weight:800; color:var(--muted); letter-spacing:.06em; }
+  .panel .row { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+  .panel .asset { font-weight:800; color:var(--navy); font-size:1.15rem; }
+  .panel .amt { font-weight:800; font-size:1.3rem; }
+  .panel .sub { color:var(--muted); font-size:.88rem; }
+  .swap-arrow { text-align:center; color:var(--blue); font-weight:800; margin:2px 0 8px; }
+  .widget .meta { display:flex; justify-content:space-between; color:var(--muted); font-size:.9rem; padding:4px 2px; }
+  .widget .note { color:var(--muted); font-size:.82rem; margin-top:10px; }
+  h2.section { color:var(--navy); text-align:center; margin:36px 0 6px; }
+  p.section-sub { text-align:center; color:var(--muted); margin:0 auto 16px; max-width:680px; line-height:1.55; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px; box-shadow:0 10px 30px rgba(6,42,94,.06); }
+  .card h3 { color:var(--navy); margin:0 0 8px; }
+  .card p { color:var(--muted); line-height:1.55; margin:0 0 14px; }
+  .card a { color:var(--blue); font-weight:700; text-decoration:none; }
+  .steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; }
+  .step .n { width:34px; height:34px; border-radius:50%; background:var(--blue); color:#fff; font-weight:800; display:flex; align-items:center; justify-content:center; margin-bottom:10px; }
+  .step h3 { color:var(--navy); margin:0 0 6px; }
+  .step p { color:var(--muted); line-height:1.55; margin:0; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+  .pill { background:var(--sky); color:var(--navy); border-radius:999px; padding:6px 12px; font-size:.85rem; font-weight:650; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px; margin-bottom:10px; }
+  summary { font-weight:700; color:var(--navy); cursor:pointer; }
+  details p { color:var(--muted); line-height:1.55; }
+  .notice { background:#fff8e1; border:1px solid #ead98a; border-radius:14px; padding:14px 18px; color:#5c4d00; margin:22px auto 0; max-width:820px; text-align:center; }
   footer { background:#dbe9fa; padding:16px 22px; color:var(--navy); font-weight:600; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:auto; }
-  footer a { color:var(--navy); }
+  footer a { color:var(--navy); text-decoration:none; margin-left:14px; }
 </style>
 </head>
 <body>
-  <nav class="topnav">
-    <a class="brand" href="/">Oruva Intents</a>
-    <span class="badge">Stellar Testnet Sandbox</span>
-    <div class="navlinks">
-      <a href="/wallet">Wallet</a>
-      <a href="/dev">Developers</a>
-      <a href="/docs.html">Docs</a>
+<nav class="topnav">
+  <a class="brand" href="/">
+    <svg class="brandmark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0057d9"/><path d="M20 40c8-16 16-16 24 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="24" r="4" fill="#c9a227"/></svg>
+    <span class="brandname">Oruva Intents</span>
+  </a>
+  <span class="brandpill">Testnet Sandbox</span>
+  <div class="navlinks">
+    <a href="/wallet">Swap</a>
+    <a href="/wallet#explore">Explore Assets</a>
+    <a href="/wallet#networks">Networks</a>
+    <a href="/wallet#activity">Activity</a>
+    <a href="docs.html">Documentation</a>
+    <a class="navbtn" href="/wallet">Connect Wallet</a>
+    <a class="navbtn primary" href="/register">Sign up</a>
+  </div>
+</nav>
+<main>
+  <section class="hero">
+    <p class="tagline">One Intent. One Click. Multiple Possibilities.</p>
+    <h1>Move value across networks.<br>Tell Oruva what you want.<br>Let Intents handle the execution.</h1>
+    <p class="lead">You specify the outcome: the asset you pay and the asset you receive. Oruva Intents finds an available route, shows the full quote before you commit, and tracks execution to delivery or refund.</p>
+    <div class="cta-row">
+      <a class="cta primary" href="/wallet">Start an Intent</a>
+      <a class="cta secondary" href="/dev">Developer Access</a>
     </div>
-  </nav>
-  <main>
-    <h1>State your outcome. Solvers compete.</h1>
-    <p class="lede">Oruva Intents is Oruva's Stellar-native intent protocol for cross-chain swaps, conversions and payouts across 18 chains. Choose how you want to continue.</p>
-    <div class="cards">
-      <div class="card">
-        <h2>For Users</h2>
-        <p>Send, receive and swap tokens from your Oruva Wallet. No code needed.</p>
-        <ul>
-          <li>One balance across chains</li>
-          <li>Send any token to any network</li>
-          <li>Swap and limit orders</li>
-        </ul>
-        <div class="actions">
-          <a href="/wallet#signup"><button type="button">Sign up</button></a>
-          <a href="/wallet"><button type="button" class="secondary">Sign in</button></a>
-        </div>
-        <p class="hint" style="margin-top:12px">Testnet sandbox. No real funds move.</p>
+    <div class="widget" aria-label="Illustrative swap interface">
+      <h2>What do you want to do?</h2>
+      <div class="panel">
+        <span class="lbl">YOU PAY</span>
+        <div class="row"><span class="asset">USDC</span><span class="amt">100.00</span></div>
+        <span class="sub">Ethereum</span>
       </div>
-      <div class="card">
-        <h2>For Developers</h2>
-        <p>Build on the Oruva Intents API with sandbox keys, an SDK and full docs.</p>
-        <ul>
-          <li>Master ID, Master Key and Master URL</li>
-          <li>Scoped sub-keys for your apps</li>
-          <li>Quotes, swaps, limit orders and status</li>
-        </ul>
-        <div class="actions">
-          <a href="/register"><button type="button">Sign up</button></a>
-          <a href="/signin"><button type="button" class="secondary">Sign in</button></a>
-        </div>
-        <p class="hint" style="margin-top:12px">Developer page: <a href="/dev">intents.oruva.com.ng/dev</a></p>
+      <div class="swap-arrow">&#8595;</div>
+      <div class="panel">
+        <span class="lbl">YOU RECEIVE</span>
+        <div class="row"><span class="asset">SOL</span><span class="amt">-- SOL</span></div>
+        <span class="sub">Solana. Final amount depends on the live quote.</span>
       </div>
+      <div class="meta"><span>Estimated exchange rate</span><span>Live quote</span></div>
+      <div class="meta"><span>Network and service fees</span><span>Shown before confirmation</span></div>
+      <div class="meta"><span>Estimated completion</span><span>Provider estimate</span></div>
+      <p class="note">Illustrative interface only. Amounts and execution estimates are not live quotes.</p>
     </div>
-  </main>
-  <footer>
-    <span>&copy; 2026 Oruva Intents &middot; Built in Nigeria &middot; intents.oruva.com.ng</span>
-    <span><a href="/terms.html">Terms</a> &middot; <a href="/docs.html">Docs</a></span>
-  </footer>
+  </section>
+
+  <h2 class="section">Six ways to use Oruva Intents</h2>
+  <p class="section-sub">One standalone execution experience for users and developers, on the same engine.</p>
+  <div class="grid">
+    <div class="card"><h3>Swap</h3><p>Exchange one digital asset for another, including supported assets on different networks.</p><a href="/wallet">Open Swap</a></div>
+    <div class="card"><h3>Cross-chain Transfer</h3><p>Move value from a supported source asset and network to a destination asset and network.</p><a href="/wallet">Start a transfer</a></div>
+    <div class="card"><h3>Receive</h3><p>Receive supported assets through an address, QR code or supported deposit flow.</p><a href="/wallet">Receive assets</a></div>
+    <div class="card"><h3>Send / Withdraw</h3><p>Send supported assets to an external wallet or eligible destination, subject to network and legal controls.</p><a href="/wallet">Send assets</a></div>
+    <div class="card"><h3>Activity</h3><p>Track pending, processing, completed, refunded and failed transactions step by step.</p><a href="/wallet#activity">View activity</a></div>
+    <div class="card"><h3>Advanced Intents</h3><p>Limit orders, exact output, refund destinations and recovery tools, revealed progressively.</p><a href="/wallet#advanced">Open Advanced</a></div>
+  </div>
+
+  <h2 class="section">Supported networks and assets</h2>
+  <p class="section-sub">72 major Layer 1 and Layer 2 chains and 91 catalog assets, with dynamic resolution for priced assets on registered chains. The live list always comes from the engine, never hardcoded into the page.</p>
+  <div class="pills">
+    <span class="pill">Stellar</span><span class="pill">Ethereum</span><span class="pill">Bitcoin</span><span class="pill">Solana</span><span class="pill">NEAR</span><span class="pill">XRP</span><span class="pill">TRON</span><span class="pill">TON</span><span class="pill">Supra</span><span class="pill">Aptos</span><span class="pill">Sui</span><span class="pill">Cardano</span><span class="pill">Polkadot</span><span class="pill">Cosmos</span><span class="pill">Base</span><span class="pill">Arbitrum</span><span class="pill">zkSync</span><span class="pill">+ 55 more</span>
+  </div>
+
+  <h2 class="section">How Oruva Intents works</h2>
+  <div class="steps">
+    <div class="step"><div class="n">1</div><h3>Declare your intent</h3><p>Choose what you pay, what you receive, the amount and the destination. Oruva validates the request.</p></div>
+    <div class="step"><div class="n">2</div><h3>Review the quote</h3><p>See the rate, minimum received, every fee including the 10% Oruva platform fee, quote expiry and refund destination before you commit.</p></div>
+    <div class="step"><div class="n">3</div><h3>Deposit and execute</h3><p>Follow the deposit instructions for your quote. Execution is tracked step by step, never marked successful on deposit alone.</p></div>
+    <div class="step"><div class="n">4</div><h3>Delivery or refund</h3><p>The destination delivery is confirmed, or the refund path is explained in the Recovery Centre with the provider-supported options.</p></div>
+  </div>
+
+  <h2 class="section">Security and execution</h2>
+  <p class="section-sub">Quotes are never presented as guaranteed output. Expired quotes cannot be executed. Destination addresses, networks, token identity and refund destinations are validated before commitment. Connected external wallets stay under your control; Oruva never asks for a seed phrase. Testnet sandbox only until custody, legal and partner gates clear.</p>
+
+  <h2 class="section">Sign up or sign in</h2>
+  <div class="grid">
+    <div class="card"><h3>For Users</h3><p>Send, receive and swap tokens with the Oruva Intents app. No developer setup needed.</p><a href="/wallet#signup">Sign up as a user</a><br><a href="/wallet">Sign in</a></div>
+    <div class="card"><h3>For Developers</h3><p>API access, registration, Master credentials, scoped keys and the developer dashboard.</p><a href="/register">Sign up as a developer</a><br><a href="/signin">Sign in</a><br><a href="/dev">Open the developer page</a></div>
+  </div>
+
+  <h2 class="section">Frequently asked questions</h2>
+  <details><summary>What is an intent?</summary><p>An intent is the outcome you want, such as receiving SOL on Solana for USDC on Ethereum. You state the outcome; the engine finds the route and execution path.</p></details>
+  <details><summary>What fees do I pay?</summary><p>Users are responsible for all fees, including conversion and network fees, and Oruva charges a 10% platform fee on every transaction. Every fee is itemized in the quote before confirmation.</p></details>
+  <details><summary>What is the minimum amount?</summary><p>The ramp service limit starts from $0.5. Routes with fixed network or solver costs that make $0.5 impossible carry a $5 minimum, shown in the quote flow.</p></details>
+  <details><summary>What happens if execution cannot complete?</summary><p>The transaction tracker explains whether it is awaiting recovery, eligible for refund, refunded, or needs support. Recovery follows provider-supported procedures; recovery is never promised where the provider cannot guarantee it.</p></details>
+  <details><summary>Is this live money?</summary><p>No. Oruva Intents currently runs as a testnet sandbox. Mainnet activation stays gated on custody validation, legal clearance, partner approvals and founder authorization.</p></details>
+
+  <div class="notice"><strong>Sandbox and testnet only.</strong> No real funds move here. Production activation remains gated on custody, legal, partner and security clearance.</div>
+</main>
+<footer>
+  <span>&copy; 2026 Oruva Intents &middot; Built in Nigeria &middot; intents.oruva.com.ng</span>
+  <span><a href="terms.html">Terms</a><a href="terms.html#privacy">Privacy</a><a href="/status">Status</a><a href="https://github.com/Lordws231/oruva-stellar">GitHub</a></span>
+</footer>
 </body>
 </html>

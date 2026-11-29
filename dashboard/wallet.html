@@ -3,327 +3,446 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Oruva Wallet: Send, Receive and Swap</title>
+<title>Oruva Intents App: Send, receive and swap tokens</title>
 <style>
-  :root { color-scheme: light; --navy:#062a5e; --blue:#0057d9; --blue-dark:#0043ab; --sky:#dcebfb; --ink:#12263f; --muted:#5b6b82; --line:#d7e3f2; --bg:#eef4fc; --card:#fff; --green:#0a8a5f; }
+  :root { color-scheme:light; --navy:#062a5e; --blue:#0057d9; --sky:#dcebfb; --ink:#12263f; --muted:#5b6b82; --line:#d7e3f2; --bg:#eef4fc; --card:#fff; --gold:#c9a227; --green:#0a8a5f; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column; }
-  .topnav { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 22px; background:#f7fbff; border-bottom:1px solid var(--line); }
-  .brand { font-size:1.3rem; font-weight:800; color:var(--navy); text-decoration:none; }
-  .badge { background:var(--sky); color:var(--navy); border-radius:999px; padding:6px 12px; font-size:.82rem; font-weight:650; }
-  .navlinks { margin-left:auto; display:flex; gap:14px; align-items:center; }
-  .navlinks a { color:var(--blue); font-weight:650; text-decoration:none; }
-  main { max-width:860px; margin:0 auto; padding:24px 16px 40px; flex:1 0 auto; width:100%; }
-  .card { background:var(--card); border:1.5px solid #bcd4f5; border-radius:18px; padding:22px; box-shadow:0 14px 34px rgba(6,42,94,.09); margin-bottom:16px; }
-  h1 { color:var(--navy); margin:0 0 8px; font-size:clamp(1.5rem,3.4vw,2.1rem); }
-  h2 { color:var(--navy); margin:0 0 10px; font-size:1.2rem; }
-  p { line-height:1.55; }
-  .hint { font-size:.85rem; color:var(--muted); }
-  label { display:block; font-size:.88rem; font-weight:650; margin:12px 0 5px; }
-  input, select { width:100%; padding:11px 12px; border:1px solid #b9c9de; border-radius:10px; font:inherit; background:#fff; }
-  button { padding:12px 18px; border:1.5px solid var(--blue); border-radius:10px; background:linear-gradient(180deg,#0a68f0,var(--blue-dark)); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
-  button.secondary { background:#fff; color:var(--blue-dark); }
-  button.wide { width:100%; margin-top:14px; }
-  .total { font-size:2.2rem; font-weight:800; color:var(--navy); }
-  .actions { display:flex; gap:10px; flex-wrap:wrap; margin:14px 0 4px; }
-  .actions button { flex:1 1 120px; }
-  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 14px; }
-  .tab { background:#fff; color:var(--blue-dark); }
-  .tab.active { background:var(--blue); color:#fff; }
-  .asset-row { display:flex; justify-content:space-between; gap:10px; border:1px solid var(--line); border-radius:12px; padding:11px 13px; margin-top:8px; background:#f8fbff; flex-wrap:wrap; }
-  .details { background:#eaf2fd; border-radius:12px; padding:13px 15px; margin-top:12px; white-space:pre-wrap; word-break:break-word; font-size:.92rem; }
-  .ok { color:var(--green); font-weight:700; }
-  html[data-auth="signup"] #signInCard { display: none; }
-  html[data-auth="signup"] #signUpCard { display: block !important; }
+  .topnav { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:12px 22px; background:#f7fbff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:20; }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; }
+  .brandmark { width:40px; height:40px; }
+  .brandname { font-size:1.25rem; font-weight:800; color:var(--navy); }
+  .brandpill { background:var(--sky); color:var(--navy); border-radius:999px; padding:5px 11px; font-size:.78rem; font-weight:650; }
+  .navlinks { display:flex; gap:14px; margin-left:auto; align-items:center; flex-wrap:wrap; }
+  .navlinks a, .navlinks button.link { color:var(--ink); text-decoration:none; font-weight:600; background:none; border:none; font-size:1rem; cursor:pointer; padding:0; }
+  .navlinks a.active, .navlinks button.link.active { color:var(--blue); text-decoration:underline; text-underline-offset:5px; }
+  .navbtn { border-radius:10px; padding:9px 16px; font-weight:700; border:1.5px solid var(--blue); color:var(--blue); background:#fff; cursor:pointer; }
+  .navbtn.primary { background:var(--blue); color:#fff; }
+  main { max-width:1180px; margin:0 auto; padding:22px 16px 96px; flex:1 0 auto; width:100%; }
+  h1 { color:var(--navy); letter-spacing:-.02em; margin:6px 0; }
+  h2 { color:var(--navy); margin:0 0 10px; }
+  .sub { color:var(--muted); line-height:1.55; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px; box-shadow:0 10px 30px rgba(6,42,94,.06); margin-bottom:16px; }
+  label { display:block; font-weight:700; color:var(--navy); margin:12px 0 6px; }
+  input, select { width:100%; padding:12px; border:1px solid var(--line); border-radius:12px; font-size:1rem; background:#fff; }
+  button { border:none; border-radius:12px; padding:12px 18px; background:var(--blue); color:#fff; font-weight:800; cursor:pointer; font-size:1rem; }
+  button.secondary { background:#fff; color:var(--blue); border:1.5px solid var(--blue); }
+  button.wide { width:100%; margin-top:12px; }
+  .status { color:var(--muted); min-height:1.4em; margin-top:10px; line-height:1.5; }
+  .notice { background:#fff8e1; border:1px solid #ead98a; border-radius:14px; padding:12px 16px; color:#5c4d00; margin-bottom:16px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .grid3 { display:grid; grid-template-columns:280px 1fr 300px; gap:16px; align-items:start; }
+  @media (max-width:980px){ .grid3{grid-template-columns:1fr;} .grid2{grid-template-columns:1fr;} }
+  .balance-total { font-size:2rem; font-weight:800; color:var(--navy); }
+  .asset-row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
+  .asset-row:last-child { border-bottom:none; }
+  .muted { color:var(--muted); }
+  .pill { background:var(--sky); color:var(--navy); border-radius:999px; padding:4px 10px; font-size:.8rem; font-weight:650; }
+  .pill.green { background:#dcf5ea; color:#075e3f; }
+  .shortcuts { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .shortcuts button { padding:16px; }
+  .panel { background:#f7fbff; border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .panel .lbl { font-size:.78rem; font-weight:800; color:var(--muted); letter-spacing:.06em; }
+  .amt-row { display:flex; gap:10px; align-items:center; }
+  .amt-row input { flex:1; font-size:1.3rem; font-weight:800; }
+  .maxbtn { padding:8px 12px; }
+  .reverse { display:block; margin:10px auto; width:44px; height:44px; border-radius:50%; padding:0; font-size:1.2rem; }
+  table.quote { width:100%; border-collapse:collapse; }
+  table.quote td { padding:8px 4px; border-bottom:1px solid var(--line); }
+  table.quote td:first-child { color:var(--muted); font-weight:600; }
+  table.quote td:last-child { text-align:right; font-weight:700; color:var(--navy); }
+  .steps { list-style:none; padding:0; margin:0; }
+  .steps li { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .steps li:last-child { border-bottom:none; }
+  .dot { width:26px; height:26px; border-radius:50%; background:var(--sky); color:var(--navy); font-weight:800; display:flex; align-items:center; justify-content:center; flex:0 0 26px; font-size:.85rem; }
+  .steps li.done .dot { background:var(--green); color:#fff; }
+  .steps li.current .dot { background:var(--blue); color:#fff; }
+  .steps .t { font-weight:700; color:var(--navy); }
+  .steps .d { color:var(--muted); font-size:.92rem; line-height:1.45; }
+  .bottomnav { position:fixed; left:0; right:0; bottom:0; background:#f7fbff; border-top:1px solid var(--line); display:none; z-index:30; }
+  .bottomnav .row { display:grid; grid-template-columns:repeat(5,1fr); }
+  .bottomnav button { background:none; color:var(--muted); border-radius:0; padding:12px 4px; font-size:.85rem; }
+  .bottomnav button.active { color:var(--blue); text-decoration:underline; text-underline-offset:4px; }
+  @media (max-width:760px){ .bottomnav{display:block;} .navlinks .hide-mobile{display:none;} }
+  .token-list { max-height:420px; overflow:auto; }
+  .addr-book button { padding:6px 10px; font-size:.85rem; }
+  .qr { width:180px; height:180px; border:1px solid var(--line); border-radius:14px; background:#fff; }
   footer { background:#dbe9fa; padding:16px 22px; color:var(--navy); font-weight:600; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:auto; }
-  footer a { color:var(--navy); }
+  footer a { color:var(--navy); text-decoration:none; margin-left:14px; }
+  .view { display:none; }
+  .view.active { display:block; }
+</style>
+<script>
+  if (location.hash === '#signup') document.documentElement.dataset.auth = 'signup';
+</script>
+<style>
+  html[data-auth="signup"] #signInCard { display:none; }
+  html[data-auth="signup"] #signUpCard { display:block !important; }
 </style>
 </head>
 <body>
-<script>
-  if (window.location.hash === '#signup') document.documentElement.dataset.auth = 'signup';
-</script>
-  <nav class="topnav">
-    <a class="brand" href="/wallet">Oruva Wallet</a>
-    <span class="badge">Testnet Sandbox</span>
-    <span class="badge">No real funds</span>
-    <div class="navlinks">
-      <label class="hint" for="accessSelect" style="margin:0">Access</label>
-      <select id="accessSelect" style="width:auto;padding:8px 10px;border-radius:10px;border:1px solid #b9c9de">
-        <option value="">Select access</option>
-        <option value="/dev">Developer</option>
-        <option value="/wallet">Wallet user</option>
-      </select>
-      <a href="/docs.html">Docs</a>
-    </div>
-  </nav>
-  <main>
+<nav class="topnav">
+  <a class="brand" href="/">
+    <svg class="brandmark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#0057d9"/><path d="M20 40c8-16 16-16 24 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="32" cy="24" r="4" fill="#c9a227"/></svg>
+    <span class="brandname">Oruva Intents</span>
+  </a>
+  <span class="brandpill">Testnet Sandbox</span>
+  <div class="navlinks" id="appNav" style="display:none">
+    <button type="button" class="link nav-view" data-view="swap">Swap</button>
+    <button type="button" class="link nav-view hide-mobile" data-view="explore">Explore Assets</button>
+    <button type="button" class="link nav-view hide-mobile" data-view="networks">Networks</button>
+    <button type="button" class="link nav-view" data-view="activity">Activity</button>
+    <button type="button" class="link nav-view hide-mobile" data-view="advanced">Advanced</button>
+    <a href="docs.html">Documentation</a>
+    <button type="button" class="navbtn" id="connectWalletBtn">Connect Wallet</button>
+    <button type="button" class="navbtn primary" id="signOutButton">Sign out</button>
+  </div>
+</nav>
+<main>
+  <h1>Send, receive and swap tokens</h1>
+  <p class="sub">One Intent. One Click. Multiple Possibilities. State the outcome; Oruva Intents handles the route, quote and tracking.</p>
+  <div class="notice"><strong>Sandbox and testnet only.</strong> No real funds move here. Users pay all fees including the 10% Oruva platform fee. Ramp limit starts from $0.5, with a $5 minimum on routes whose fixed costs require it.</div>
+
+  <section id="authSection">
     <div class="card" id="signInCard">
-      <h1>Send, receive and swap tokens</h1>
-      <p>Your Oruva Wallet runs on the same Oruva Intents engine as the developer platform. Sign in with your Master ID and Master Key to see your balance and move testnet tokens across 18 chains.</p>
-      <label for="masterId">Master ID</label>
-      <input id="masterId" type="text" placeholder="oruva-dev-..." autocomplete="off">
-      <label for="masterKey">Master Key</label>
-      <input id="masterKey" type="password" placeholder="oruva_test_..." autocomplete="off">
+      <h2>Sign in</h2>
+      <p class="sub">Use the Master ID and Master Key from your Oruva Intents account.</p>
+      <label for="signInMasterId">Master ID</label>
+      <input id="signInMasterId" type="text" placeholder="oruva-dev-..." autocomplete="off">
+      <label for="signInMasterKey">Master Key</label>
+      <input id="signInMasterKey" type="password" placeholder="oruva_test_..." autocomplete="off">
       <label for="signInCaptchaAnswer">Security check: <span id="signInCaptchaQuestion">Loading...</span></label>
       <input id="signInCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
       <button type="button" id="signInCaptchaRefresh" class="wide secondary">New question</button>
       <div id="signInTurnstile"></div>
       <button type="button" id="signInButton" class="wide">Sign In</button>
       <button type="button" id="passkeyButton" class="wide secondary">Continue with a passkey</button>
-      <p class="hint">Passkey unlock uses your face, fingerprint or device passcode on this device. Your Master Key stays your account credential.</p>
-      <p class="hint">New here? <a href="#signup" id="showSignUp">Create your wallet account</a>. Testnet sandbox only: no real funds move.</p>
-      <p class="hint" id="signInStatus"></p>
+      <p class="status" id="signInStatus"></p>
+      <p class="sub">New here? <a href="#" id="showSignUpLink">Create your wallet account</a>. Developers: <a href="/dev">open the developer page</a>.</p>
     </div>
-
     <div class="card" id="signUpCard" style="display:none">
-      <h1>Create your wallet account</h1>
-      <p>Sign up as a user to send, receive and swap testnet tokens. Oruva issues your Master ID and Master Key when you register.</p>
+      <h2>Create your wallet account</h2>
+      <p class="sub">Sign up as a user. Oruva issues your Master ID, Master Key and Master URL.</p>
       <label for="signUpName">Full name</label>
-      <input id="signUpName" type="text" placeholder="Your name" autocomplete="off">
+      <input id="signUpName" type="text" placeholder="e.g. Adaeze Okafor" autocomplete="name">
       <label for="signUpEmail">Email</label>
-      <input id="signUpEmail" type="email" placeholder="you@example.com" autocomplete="off">
-      <label style="font-weight:500"><input id="signUpTerms" type="checkbox" style="width:auto"> I accept the <a href="/terms.html">Oruva Intents Tester Terms and Policy</a></label>
+      <input id="signUpEmail" type="email" placeholder="you@example.com" autocomplete="email">
+      <label style="font-weight:600"><input id="signUpAcceptTerms" type="checkbox" style="width:auto"> I accept the <a href="terms.html" target="_blank" rel="noopener">Oruva Intents Tester Terms and Policy</a>, including testnet-only use with no real funds.</label>
       <label for="signUpCaptchaAnswer">Security check: <span id="signUpCaptchaQuestion">Loading...</span></label>
       <input id="signUpCaptchaAnswer" type="text" inputmode="numeric" placeholder="Answer" autocomplete="off">
       <button type="button" id="signUpCaptchaRefresh" class="wide secondary">New question</button>
       <div id="signUpTurnstile"></div>
       <button type="button" id="signUpButton" class="wide">Sign up</button>
-      <p class="hint">Already have an account? <a href="#" id="showSignIn">Sign in</a></p>
-      <div class="details" id="signUpDetails" style="display:none"></div>
-      <p class="hint" id="signUpStatus"></p>
+      <p class="status" id="signUpStatus"></p>
+      <p class="sub">Already have an account? <a href="#" id="showSignInLink">Sign in</a>.</p>
+    </div>
+  </section>
+
+  <section id="appSection" style="display:none">
+    <div class="view" id="view-home">
+      <div class="grid2">
+        <div class="card">
+          <h2>Home</h2>
+          <p class="sub" id="homeGreeting">Welcome.</p>
+          <p class="muted">Total balance</p>
+          <p class="balance-total" id="totalBalance">$0.00</p>
+          <p class="sub">Wallet connection: <span class="pill green" id="walletConnStatus">Oruva sandbox account connected</span></p>
+          <p class="sub">Security: <span class="pill">Turnstile protected</span> <span class="pill">Testnet sandbox</span></p>
+          <p class="sub" id="networkStatus">Network status: checking...</p>
+          <div class="shortcuts">
+            <button type="button" data-goto="swap">Swap</button>
+            <button type="button" data-goto="wallet">Send</button>
+            <button type="button" data-goto="wallet">Receive</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Balances</h2>
+          <div id="balancesList"><p class="sub">Loading balances...</p></div>
+          <button type="button" id="refreshButton" class="wide secondary">Refresh balances</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2>Popular assets</h2><div id="popularAssets"><p class="sub">Loading...</p></div></div>
+        <div class="card"><h2>Recent transactions</h2><div id="recentActivity"><p class="sub">No transactions yet in this session.</p></div></div>
+      </div>
     </div>
 
-    <div id="walletMain" style="display:none">
-      <div class="card">
-        <p class="hint" style="margin:0">Total balance</p>
-        <div class="total" id="walletTotal">$0.00</div>
-        <div class="actions">
-          <button type="button" data-tab="receive">Receive</button>
-          <button type="button" data-tab="send" class="secondary">Send</button>
-          <button type="button" data-tab="swap" class="secondary">Swap</button>
+    <div class="view" id="view-swap">
+      <div class="grid3">
+        <div class="card">
+          <h2>Discover</h2>
+          <label for="discoverSearch">Search assets</label>
+          <input id="discoverSearch" type="text" placeholder="Symbol, chain or asset id">
+          <h3>Popular</h3>
+          <div id="discoverPopular" class="token-list"></div>
+          <h3>Recently used</h3>
+          <div id="recentAssets"><p class="sub">None yet.</p></div>
+          <h3>Saved destinations</h3>
+          <div id="savedDestinations" class="addr-book"><p class="sub">None saved.</p></div>
         </div>
-        <div class="tabs">
-          <button type="button" class="tab active" data-tab="home">Home</button>
-          <button type="button" class="tab" data-tab="receive">Receive</button>
-          <button type="button" class="tab" data-tab="send">Send</button>
-          <button type="button" class="tab" data-tab="swap">Swap</button>
-          <button type="button" class="tab secondary" id="refreshButton">Refresh</button>
-          <button type="button" class="tab secondary" id="signOutButton">Sign out</button>
-        </div>
-        <p class="hint" id="walletStatus"></p>
-      </div>
-
-      <div class="card" id="panel-home">
-        <h2>Your assets</h2>
-        <div id="assetList"><p class="hint">No balances yet. Use Receive to fund your sandbox wallet.</p></div>
-        <h2 style="margin-top:18px">Explore assets</h2>
-        <div id="exploreList"><p class="hint">Loading assets...</p></div>
-        <h2 style="margin-top:18px">Connect a wallet</h2>
-        <p class="hint">Connect an external testnet wallet to see its address here. Oruva never asks for your seed phrase.</p>
-        <div class="actions">
-          <button type="button" class="secondary" data-connect="stellar">Stellar</button>
-          <button type="button" class="secondary" data-connect="evm">EVM</button>
-          <button type="button" class="secondary" data-connect="solana">Solana</button>
-          <button type="button" class="secondary" data-connect="near">NEAR</button>
-          <button type="button" class="secondary" data-connect="ton">TON</button>
-          <button type="button" class="secondary" data-connect="tron">Tron</button>
-        </div>
-        <div class="details" id="connectDetails" style="display:none"></div>
-        <h2 style="margin-top:18px">Connect your AI agent</h2>
-        <p class="hint">Give your AI agent scoped sandbox access with an API key from the developer site. It can quote, swap and check status on testnet, and it can never move real funds.</p>
-        <div class="actions">
-          <a href="/dev" style="flex:1 1 160px"><button type="button" class="secondary" style="width:100%">Get an API key</button></a>
-          <a href="/docs.html" style="flex:1 1 160px"><button type="button" class="secondary" style="width:100%">Agent quickstart</button></a>
-        </div>
-        <button type="button" id="createPasskey" class="wide secondary">Create a passkey for this device</button>
-      </div>
-
-      <div class="card" id="panel-receive" style="display:none">
-        <h2>Receive</h2>
-        <p class="hint">Choose the token and amount. Minimum $0.5. We give you a testnet deposit address and memo, then you simulate the deposit to credit your wallet.</p>
-        <label for="recvAsset">Token</label>
-        <select id="recvAsset"></select>
-        <label for="recvAmount">Amount</label>
-        <input id="recvAmount" type="number" min="0" step="any" value="5">
-        <button type="button" id="recvButton" class="wide">Get deposit details</button>
-        <div class="details" id="recvDetails" style="display:none"></div>
-        <button type="button" id="recvSimulate" class="wide secondary" style="display:none">Simulate deposit received</button>
-      </div>
-
-      <div class="card" id="panel-send" style="display:none">
-        <h2>Send</h2>
-        <p class="hint">Send any token to any network, and pay with any asset you own. Solvers compete to deliver it. Minimum $0.5, and $5 on routes with higher network costs. You pay all fees, including the 10% Oruva platform fee.</p>
-        <label for="sendToken">Token to deliver</label>
-        <select id="sendToken"></select>
-        <label for="sendRecipient">Recipient</label>
-        <input id="sendRecipient" type="text" placeholder="Recipient address or account">
-        <label for="sendAmount">Amount to deliver</label>
-        <input id="sendAmount" type="number" min="0" step="any" value="1">
-        <label for="sendPay">Pay with</label>
-        <select id="sendPay"></select>
-        <button type="button" id="sendReview" class="wide">Review send</button>
-        <div class="details" id="sendDetails" style="display:none"></div>
-        <button type="button" id="sendConfirm" class="wide secondary" style="display:none">Confirm send</button>
-      </div>
-
-      <div class="card" id="panel-swap" style="display:none">
-        <h2>Swap</h2>
-        <div class="tabs">
-          <button type="button" class="tab active" id="swapTabBtn">Swap</button>
-          <button type="button" class="tab" id="limitTabBtn">Limit</button>
-        </div>
-        <div id="swapPane">
-          <label for="swapSellAsset">Sell</label>
-          <select id="swapSellAsset"></select>
-          <label for="swapSellAmount">Amount</label>
-          <input id="swapSellAmount" type="number" min="0" step="any" value="5">
-          <label for="swapBuyAsset">Buy</label>
-          <select id="swapBuyAsset"></select>
-          <button type="button" id="swapQuoteBtn" class="wide">Get quote</button>
-          <div class="details" id="swapDetails" style="display:none"></div>
-          <button type="button" id="swapDoBtn" class="wide secondary" style="display:none">Swap now</button>
-        </div>
-        <div id="limitPane" style="display:none">
-          <label for="limitSellAsset">Sell</label>
-          <select id="limitSellAsset"></select>
-          <label for="limitSellAmount">Amount</label>
-          <input id="limitSellAmount" type="number" min="0" step="any" value="5">
-          <label for="limitBuyAsset">Buy</label>
-          <select id="limitBuyAsset"></select>
-          <label for="limitPrice">Limit price (buy amount per 1 sold)</label>
-          <input id="limitPrice" type="number" min="0" step="any" value="1">
-          <label for="limitExpiry">Order expires in</label>
-          <select id="limitExpiry">
-            <option value="1">1 day</option>
-            <option value="7" selected>7 days</option>
-            <option value="30">30 days</option>
+        <div class="card">
+          <h2>Intent builder</h2>
+          <div class="panel">
+            <span class="lbl">YOU PAY</span>
+            <label for="swapFromAsset">Asset and network</label>
+            <select id="swapFromAsset"></select>
+            <label for="swapAmount">Amount</label>
+            <div class="amt-row"><input id="swapAmount" type="text" inputmode="decimal" placeholder="0.00"><button type="button" class="secondary maxbtn" id="swapMaxButton">Max</button></div>
+            <p class="sub" id="swapFromMeta">Balance and USD equivalent appear after sign-in.</p>
+          </div>
+          <button type="button" class="reverse" id="reverseButton" title="Reverse source and destination">&#8597;</button>
+          <div class="panel">
+            <span class="lbl">YOU RECEIVE</span>
+            <label for="swapToAsset">Asset and network</label>
+            <select id="swapToAsset"></select>
+            <p class="sub" id="swapToMeta">Estimated output appears with the quote. Final amount depends on the live quote.</p>
+            <label for="swapRecipient">Recipient address or destination</label>
+            <input id="swapRecipient" type="text" placeholder="Destination address or account">
+            <label for="swapRefundTo">Refund destination</label>
+            <input id="swapRefundTo" type="text" placeholder="Address or account for eligible refunds">
+          </div>
+          <label for="swapType">Execution type</label>
+          <select id="swapType">
+            <option value="EXACT_INPUT">Exact input: I know what I pay</option>
+            <option value="EXACT_OUTPUT">Exact output: I know what I must receive</option>
+            <option value="FLEX_INPUT">Flex input: flexible deposit amount</option>
           </select>
-          <button type="button" id="limitCreate" class="wide">Create limit order</button>
-          <div class="details" id="limitDetails" style="display:none"></div>
-          <h2 style="margin-top:16px">Your limit orders</h2>
-          <div id="ordersList"><p class="hint">No orders yet.</p></div>
+          <button type="button" id="swapQuoteButton" class="wide">Continue</button>
+          <p class="status" id="swapStatus"></p>
+        </div>
+        <div class="card">
+          <h2>Quote and execution</h2>
+          <div id="quotePanel"><p class="sub">Request a quote to see the rate, minimum received, fees, expiry and refund destination before you commit. A quote is not a completed transaction, and output is never guaranteed beyond the minimum shown.</p></div>
+          <div id="confirmPanel" style="display:none">
+            <h3>Confirm your intent</h3>
+            <table class="quote" id="confirmTable"></table>
+            <button type="button" id="confirmSwapButton" class="wide">Confirm Swap</button>
+          </div>
+          <div id="executionPanel" style="display:none">
+            <h3>Execution tracker</h3>
+            <ul class="steps" id="executionSteps"></ul>
+            <p class="sub" id="depositInfo"></p>
+            <button type="button" id="simulateDepositButton" class="wide secondary">Simulate deposit (sandbox)</button>
+            <button type="button" id="checkStatusButton" class="wide secondary">Check status</button>
+          </div>
         </div>
       </div>
     </div>
-  </main>
-  <footer>
-    <span>&copy; 2026 Oruva Intents &middot; Built in Nigeria &middot; intents.oruva.com.ng</span>
-    <span><a href="/dev">Developer site</a> &middot; <a href="/terms.html">Terms</a></span>
-  </footer>
+
+    <div class="view" id="view-explore">
+      <div class="card">
+        <h2>Explore Assets</h2>
+        <p class="sub">Supported assets come live from the engine. Search by symbol, chain or asset identifier. Native assets and issued tokens are distinguished by their asset id.</p>
+        <label for="exploreSearch">Search</label>
+        <input id="exploreSearch" type="text" placeholder="e.g. USDC, supra, stellar:USDC">
+        <label for="exploreNetwork">Network filter</label>
+        <select id="exploreNetwork"><option value="">All networks</option></select>
+        <div id="exploreList" class="token-list" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <div class="view" id="view-networks">
+      <div class="card">
+        <h2>Networks</h2>
+        <p class="sub">Registered Layer 1 and Layer 2 networks on the engine. Routes are classified honestly: Stellar solver, CCTP for supported USDC routes, and external routes shown only with a valid quote.</p>
+        <div id="networksList"></div>
+      </div>
+    </div>
+
+    <div class="view" id="view-activity">
+      <div class="card">
+        <h2>Activity</h2>
+        <p class="sub">Pending, processing, completed, refunded and failed transactions from this session, plus your limit orders.</p>
+        <div id="activityList"><p class="sub">No transactions yet.</p></div>
+        <h3>Limit orders</h3>
+        <div id="ordersList"><p class="sub">No orders yet.</p></div>
+        <button type="button" id="refreshOrdersButton" class="wide secondary">Refresh orders</button>
+      </div>
+    </div>
+
+    <div class="view" id="view-advanced">
+      <div class="grid2">
+        <div class="card">
+          <h2>Advanced Intents</h2>
+          <p class="sub">Exact input and exact output are chosen in the intent builder. Minimum received, quote expiry and refund destination are always shown before confirmation. Slippage protection is the minimum received in your quote.</p>
+          <h3>Limit order</h3>
+          <label for="limitFromAsset">You pay</label>
+          <select id="limitFromAsset"></select>
+          <label for="limitToAsset">You receive</label>
+          <select id="limitToAsset"></select>
+          <label for="limitAmountIn">Amount in</label>
+          <input id="limitAmountIn" type="text" inputmode="decimal" placeholder="0.00">
+          <label for="limitPrice">Limit price (receive per 1 paid)</label>
+          <input id="limitPrice" type="text" inputmode="decimal" placeholder="e.g. 0.90">
+          <label for="limitExpiryDays">Order expiry</label>
+          <select id="limitExpiryDays"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="30">30 days</option></select>
+          <button type="button" id="createOrderButton" class="wide">Create limit order</button>
+          <p class="status" id="limitStatus"></p>
+        </div>
+        <div class="card">
+          <h2>Transaction Recovery Centre</h2>
+          <p class="sub">Delayed, underpaid, overpaid, expired or failed deposits: check the status and the provider-supported next step. Recovery is never promised where the provider cannot guarantee it.</p>
+          <label for="recoverySwapId">Swap or transaction ID</label>
+          <input id="recoverySwapId" type="text" placeholder="Swap ID from your activity">
+          <button type="button" id="recoveryCheckButton" class="wide">Check recovery status</button>
+          <p class="status" id="recoveryStatus"></p>
+          <h3>Connect your AI agent</h3>
+          <p class="sub">Agents use scoped API keys, never your Master Key. Create keys on the <a href="/dev">developer page</a> and read the <a href="docs.html">docs</a>. Agent payments stay bounded by key scopes, quote checks and sandbox caps.</p>
+          <h3>Passkey device unlock</h3>
+          <p class="sub">A passkey unlocks this device session. Your Master Key remains the account credential.</p>
+          <button type="button" id="createPasskeyButton" class="wide secondary">Create a passkey for this device</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-wallet">
+      <div class="grid2">
+        <div class="card">
+          <h2>Receive</h2>
+          <label for="receiveAsset">Asset</label>
+          <select id="receiveAsset"></select>
+          <button type="button" id="receiveButton" class="wide">Get deposit address</button>
+          <div id="receiveResult" style="margin-top:12px"></div>
+          <p class="status" id="receiveStatus"></p>
+        </div>
+        <div class="card">
+          <h2>Universal Send</h2>
+          <p class="sub">Send any token to any network, pay with any asset you own.</p>
+          <label for="sendAsset">Destination asset</label>
+          <select id="sendAsset"></select>
+          <label for="sendRecipient">Recipient</label>
+          <input id="sendRecipient" type="text" placeholder="Destination address or account">
+          <label for="sendAmount">Amount to receive</label>
+          <input id="sendAmount" type="text" inputmode="decimal" placeholder="0.00">
+          <label for="sendPayAsset">Pay with</label>
+          <select id="sendPayAsset"></select>
+          <button type="button" id="sendReviewButton" class="wide">Review send</button>
+          <p class="status" id="sendStatus"></p>
+          <div id="sendConfirm" style="display:none">
+            <table class="quote" id="sendConfirmTable"></table>
+            <button type="button" id="sendConfirmButton" class="wide">Confirm send</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Connected wallets</h2>
+          <p class="sub">External wallets stay under your control and are distinct from your Oruva sandbox account. Oruva never asks for a seed phrase.</p>
+          <div id="walletConnectList"></div>
+          <p class="status" id="walletConnectStatus"></p>
+        </div>
+        <div class="card">
+          <h2>Address book</h2>
+          <label for="addrLabel">Label</label>
+          <input id="addrLabel" type="text" placeholder="e.g. My Solana wallet">
+          <label for="addrValue">Address</label>
+          <input id="addrValue" type="text" placeholder="Destination address">
+          <button type="button" id="addrSaveButton" class="wide">Save destination</button>
+          <div id="addressBook" class="addr-book" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <span>&copy; 2026 Oruva Intents &middot; Built in Nigeria &middot; intents.oruva.com.ng</span>
+  <span><a href="terms.html">Terms</a><a href="terms.html#privacy">Privacy</a><a href="/status">Status</a><a href="/dev">Developers</a></span>
+</footer>
+<nav class="bottomnav" id="bottomNav" style="display:none">
+  <div class="row">
+    <button type="button" data-view="home">Home</button>
+    <button type="button" data-view="swap">Swap</button>
+    <button type="button" data-view="swap">Intents</button>
+    <button type="button" data-view="activity">Activity</button>
+    <button type="button" data-view="wallet">Wallet</button>
+  </div>
+</nav>
 <script>
 (function () {
-  var API = window.location.origin + '/tester/v1';
-  var SESSION_KEY = 'oruvaWalletSession';
+  var API = '/tester/v1';
+  var SESSION_KEY = 'oruvaIntentsWalletSession';
+  var ACTIVITY_KEY = 'oruvaIntentsActivity';
+  var ADDR_KEY = 'oruvaIntentsAddressBook';
+  var RECENT_KEY = 'oruvaIntentsRecentAssets';
   var tokens = [];
-  var tokenById = {};
-  var pending = {};
+  var balances = {};
+  var currentSwap = null;
+  var pendingQuote = null;
+  var pendingSend = null;
+  var expiryTimer = null;
 
   function el(id) { return document.getElementById(id); }
-  function session() {
-    try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; }
-  }
+  function session() { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } }
   function api(path, method, body) {
     var s = session();
-    var init = { method: method || 'GET', headers: { 'content-type': 'application/json' } };
-    if (s && s.masterKey) init.headers['x-api-key'] = s.masterKey;
-    if (body !== undefined) init.body = JSON.stringify(body);
-    return fetch(API + path, init).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (data) {
-        if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
-        return data;
-      });
-    });
+    var headers = { 'content-type': 'application/json' };
+    if (s && s.masterKey) headers['x-api-key'] = s.masterKey;
+    return fetch(API + path, { method: method || 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (data) { if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status)); return data; }); });
   }
-  function minor(wholeStr, assetId) {
-    var t = tokenById[assetId];
-    var dec = t ? t.decimals : 6;
-    var parts = String(wholeStr).split('.');
+  function tokenById(assetId) { return tokens.find(function (t) { return t.assetId === assetId; }); }
+  function toMinor(whole, decimals) {
+    var parts = String(whole).trim().split('.');
     var intPart = parts[0] || '0';
-    var frac = (parts[1] || '').slice(0, dec).padEnd(dec, '0');
-    return (BigInt(intPart) * (10n ** BigInt(dec)) + BigInt(frac || '0')).toString();
+    var frac = (parts[1] || '').slice(0, decimals).padEnd(decimals, '0');
+    return (BigInt(intPart) * (10n ** BigInt(decimals)) + BigInt(frac || '0')).toString();
   }
-  function whole(minor, assetId) {
-    var t = tokenById[assetId];
-    var dec = t ? t.decimals : 6;
-    var v = Number(BigInt(minor)) / Math.pow(10, dec);
-    return v;
+  function fromMinor(minor, decimals) {
+    var v = BigInt(minor); var base = 10n ** BigInt(decimals);
+    var whole = v / base; var frac = String(v % base).padStart(decimals, '0').replace(/0+$/, '');
+    return frac ? whole.toString() + '.' + frac : whole.toString();
   }
-  function label(t) { return t.symbol + ' (' + t.chainId + ')'; }
-  function fillSelect(id, preferred) {
-    var sel = el(id);
-    sel.innerHTML = '';
-    tokens.forEach(function (t) {
-      var o = document.createElement('option');
-      o.value = t.assetId;
-      o.textContent = label(t);
-      sel.appendChild(o);
+  function usdOf(assetId, wholeAmount) {
+    var t = tokenById(assetId); if (!t || !t.priceUsd) return null;
+    var v = Number(wholeAmount) * Number(t.priceUsd);
+    return isFinite(v) ? v : null;
+  }
+  function fmtUsd(v) { return v === null ? '' : ' ($' + v.toFixed(2) + ')'; }
+  function recordActivity(entry) {
+    var list = [];
+    try { list = JSON.parse(sessionStorage.getItem(ACTIVITY_KEY) || '[]'); } catch (e) {}
+    list.unshift(Object.assign({ at: new Date().toISOString() }, entry));
+    sessionStorage.setItem(ACTIVITY_KEY, JSON.stringify(list.slice(0, 50)));
+    renderActivity();
+  }
+  function activityList() { try { return JSON.parse(sessionStorage.getItem(ACTIVITY_KEY) || '[]'); } catch (e) { return []; } }
+  function renderActivity() {
+    var list = activityList();
+    var html = list.length ? list.map(function (a) {
+      return '<div class="asset-row"><span><strong>' + a.title + '</strong><br><span class="muted">' + (a.detail || '') + '</span></span><span class="pill">' + a.status + '</span></div>';
+    }).join('') : '<p class="sub">No transactions yet.</p>';
+    el('activityList').innerHTML = html;
+    el('recentActivity').innerHTML = list.length ? list.slice(0, 5).map(function (a) {
+      return '<div class="asset-row"><span><strong>' + a.title + '</strong></span><span class="pill">' + a.status + '</span></div>';
+    }).join('') : '<p class="sub">No transactions yet in this session.</p>';
+  }
+  function rememberAsset(assetId) {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (e) {}
+    list = [assetId].concat(list.filter(function (x) { return x !== assetId; })).slice(0, 5);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list));
+    renderRecent();
+  }
+  function renderRecent() {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (e) {}
+    el('recentAssets').innerHTML = list.length ? list.map(function (id) { return '<div class="asset-row"><span>' + id + '</span></div>'; }).join('') : '<p class="sub">None yet.</p>';
+  }
+  function addressBook() { try { return JSON.parse(localStorage.getItem(ADDR_KEY) || '[]'); } catch (e) { return []; } }
+  function renderAddressBook() {
+    var list = addressBook();
+    var html = list.length ? list.map(function (a, i) {
+      return '<div class="asset-row"><span><strong>' + a.label + '</strong><br><span class="muted">' + a.value + '</span></span><span><button type="button" class="secondary" data-use-addr="' + i + '">Use</button> <button type="button" class="secondary" data-del-addr="' + i + '">Delete</button></span></div>';
+    }).join('') : '<p class="sub">None saved.</p>';
+    el('addressBook').innerHTML = html;
+    el('savedDestinations').innerHTML = list.length ? list.map(function (a, i) {
+      return '<div class="asset-row"><span>' + a.label + '</span><button type="button" class="secondary" data-use-addr="' + i + '">Use</button></div>';
+    }).join('') : '<p class="sub">None saved.</p>';
+    document.querySelectorAll('[data-use-addr]').forEach(function (b) {
+      b.addEventListener('click', function () { var a = addressBook()[Number(b.getAttribute('data-use-addr'))]; if (a) { el('swapRecipient').value = a.value; el('sendRecipient').value = a.value; } });
     });
-    if (preferred && tokenById[preferred]) sel.value = preferred;
-  }
-  function loadTokens() {
-    return api('/tokens').then(function (data) {
-      tokens = data.tokens || [];
-      tokens.forEach(function (t) { tokenById[t.assetId] = t; });
-      var usdc = tokens.find(function (t) { return t.chainId === 'stellar' && t.symbol === 'USDC'; });
-      var xlm = tokens.find(function (t) { return t.chainId === 'stellar' && t.symbol === 'XLM'; });
-      fillSelect('recvAsset', usdc && usdc.assetId);
-      fillSelect('sendToken', usdc && usdc.assetId);
-      fillSelect('sendPay', xlm && xlm.assetId);
-      fillSelect('swapSellAsset', xlm && xlm.assetId);
-      fillSelect('swapBuyAsset', usdc && usdc.assetId);
-      fillSelect('limitSellAsset', xlm && xlm.assetId);
-      fillSelect('limitBuyAsset', usdc && usdc.assetId);
-    });
-  }
-  function refresh() {
-    return api('/swap/balances').then(function (data) {
-      var balances = data.balances || {};
-      var total = 0;
-      var html = '';
-      Object.keys(balances).forEach(function (assetId) {
-        var t = tokenById[assetId];
-        var amount = whole(balances[assetId], assetId);
-        var usd = t && t.priceUsd ? amount * t.priceUsd : 0;
-        total += usd;
-        html += '<div class="asset-row"><span><strong>' + (t ? label(t) : assetId) + '</strong></span><span>' + amount + (t && t.priceUsd ? ' ($' + usd.toFixed(2) + ')' : '') + '</span></div>';
-      });
-      el('walletTotal').textContent = '$' + total.toFixed(2);
-      el('assetList').innerHTML = html || '<p class="hint">No balances yet. Use Receive to fund your sandbox wallet.</p>';
-      el('walletStatus').textContent = 'Signed in. Testnet sandbox balances.';
-    });
-  }
-  function showTab(name) {
-    ['home', 'receive', 'send', 'swap'].forEach(function (tab) {
-      el('panel-' + tab).style.display = tab === name ? '' : 'none';
-    });
-    document.querySelectorAll('[data-tab]').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-tab') === name);
-    });
-  }
-  function showDetails(id, text) {
-    var d = el(id);
-    d.style.display = '';
-    d.textContent = text;
-  }
-  function quoteText(q) {
-    var lines = [];
-    if (q.amountIn !== undefined) lines.push('You pay: ' + whole(q.amountIn, q.originAsset) + ' ' + (tokenById[q.originAsset] ? tokenById[q.originAsset].symbol : q.originAsset));
-    if (q.amountOut !== undefined) lines.push('You receive: ' + whole(q.amountOut, q.destinationAsset) + ' ' + (tokenById[q.destinationAsset] ? tokenById[q.destinationAsset].symbol : q.destinationAsset));
-    if (q.route) lines.push('Route: ' + q.route);
-    if (q.fees && q.fees.totalFeeBps !== undefined) lines.push('Total fees (paid by you): ' + (q.fees.totalFeeBps / 100) + '%');
-    if (q.fees && q.fees.platformFeePercent !== undefined) lines.push('Includes Oruva platform fee: ' + q.fees.platformFeePercent + '%');
-    if (q.depositAddress) lines.push('Deposit address: ' + q.depositAddress);
-    if (q.depositMemo) lines.push('Deposit memo: ' + q.depositMemo);
-    return lines.join('\n');
-  }
-  function settle(q) {
-    return api('/swap/deposit/submit', 'POST', {
-      depositMemo: q.depositMemo,
-      depositAddress: q.depositAddress,
-      amount: String(q.amountIn)
-    }).then(function () {
-      return api('/swap/status?depositMemo=' + encodeURIComponent(q.depositMemo));
+    document.querySelectorAll('[data-del-addr]').forEach(function (b) {
+      b.addEventListener('click', function () { var list2 = addressBook(); list2.splice(Number(b.getAttribute('data-del-addr')), 1); localStorage.setItem(ADDR_KEY, JSON.stringify(list2)); renderAddressBook(); });
     });
   }
 
@@ -336,285 +455,390 @@
         el(which === 'signin' ? 'signInCaptchaAnswer' : 'signUpCaptchaAnswer').style.display = 'none';
         el(which === 'signin' ? 'signInCaptchaRefresh' : 'signUpCaptchaRefresh').style.display = 'none';
         var containerId = which === 'signin' ? 'signInTurnstile' : 'signUpTurnstile';
-        var renderWidget = function () {
-          window.turnstile.render('#' + containerId, {
-            sitekey: data.siteKey,
-            callback: function (token) { captchaState[which].token = token; },
-          });
-        };
+        var renderWidget = function () { window.turnstile.render('#' + containerId, { sitekey: data.siteKey, callback: function (token) { captchaState[which].token = token; } }); };
         if (window.turnstile) renderWidget();
-        else {
-          var script = document.createElement('script');
-          script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
-          script.onload = renderWidget;
-          document.head.appendChild(script);
-        }
+        else { var script = document.createElement('script'); script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js'; script.onload = renderWidget; document.head.appendChild(script); }
         return;
       }
       captchaState[which].id = data.challengeId;
       questionEl.textContent = data.question;
       el(which === 'signin' ? 'signInCaptchaAnswer' : 'signUpCaptchaAnswer').value = '';
-    }).catch(function () {
-      el(which === 'signin' ? 'signInCaptchaQuestion' : 'signUpCaptchaQuestion').textContent = 'Unavailable, tap New question';
-    });
+    }).catch(function () { el(which === 'signin' ? 'signInCaptchaQuestion' : 'signUpCaptchaQuestion').textContent = 'Unavailable, tap New question'; });
   }
   el('signInCaptchaRefresh').addEventListener('click', function () { loadCaptcha('signin'); });
   el('signUpCaptchaRefresh').addEventListener('click', function () { loadCaptcha('signup'); });
-  loadCaptcha('signin');
-  loadCaptcha('signup');
+  loadCaptcha('signin'); loadCaptcha('signup');
 
   function showAuth(signUp) {
-    document.documentElement.dataset.auth = signUp ? 'signup' : 'signin';
-    window.history.replaceState(null, '', signUp ? '#signup' : window.location.pathname);
     el('signInCard').style.display = signUp ? 'none' : 'block';
     el('signUpCard').style.display = signUp ? 'block' : 'none';
+    history.replaceState(null, '', signUp ? '#signup' : location.pathname);
   }
-  el('showSignUp').addEventListener('click', function (e) { e.preventDefault(); showAuth(true); });
-  el('showSignIn').addEventListener('click', function (e) { e.preventDefault(); showAuth(false); });
+  el('showSignUpLink').addEventListener('click', function (e) { e.preventDefault(); showAuth(true); });
+  el('showSignInLink').addEventListener('click', function (e) { e.preventDefault(); showAuth(false); });
+
+  function showView(name) {
+    document.querySelectorAll('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + name); });
+    document.querySelectorAll('.nav-view').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === name); });
+    document.querySelectorAll('#bottomNav button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === name); });
+  }
+  document.querySelectorAll('.nav-view, #bottomNav button').forEach(function (b) {
+    b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
+  });
+  document.querySelectorAll('[data-goto]').forEach(function (b) {
+    b.addEventListener('click', function () { showView(b.getAttribute('data-goto')); });
+  });
+  el('connectWalletBtn').addEventListener('click', function () { showView('wallet'); });
+
+  function fillSelect(selectEl, selectedId) {
+    selectEl.innerHTML = tokens.map(function (t) {
+      return '<option value="' + t.assetId + '"' + (t.assetId === selectedId ? ' selected' : '') + '>' + t.symbol + ' on ' + t.chainId + '</option>';
+    }).join('');
+  }
+  function renderExplore() {
+    var q = el('exploreSearch').value.trim().toLowerCase();
+    var net = el('exploreNetwork').value;
+    var rows = tokens.filter(function (t) {
+      if (net && t.chainId !== net) return false;
+      if (!q) return true;
+      return (t.symbol + ' ' + t.chainId + ' ' + t.assetId).toLowerCase().includes(q);
+    }).map(function (t) {
+      return '<div class="asset-row"><span><strong>' + t.symbol + '</strong> <span class="muted">' + t.chainId + '</span><br><span class="muted">' + t.assetId + '</span></span><span>' + (t.priceUsd ? '$' + t.priceUsd : '') + '</span></div>';
+    }).join('');
+    el('exploreList').innerHTML = rows || '<p class="sub">No assets match.</p>';
+  }
+  function renderNetworks() {
+    var counts = {};
+    tokens.forEach(function (t) { counts[t.chainId] = (counts[t.chainId] || 0) + 1; });
+    el('networksList').innerHTML = Object.keys(counts).sort().map(function (c) {
+      return '<div class="asset-row"><span><strong>' + c + '</strong></span><span class="pill">' + counts[c] + ' assets</span></div>';
+    }).join('');
+    el('exploreNetwork').innerHTML = '<option value="">All networks</option>' + Object.keys(counts).sort().map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+  }
+  function renderPopular() {
+    var popular = tokens.slice(0, 8);
+    var html = popular.map(function (t) { return '<div class="asset-row"><span><strong>' + t.symbol + '</strong> <span class="muted">' + t.chainId + '</span></span><span>' + (t.priceUsd ? '$' + t.priceUsd : '') + '</span></div>'; }).join('');
+    el('popularAssets').innerHTML = html;
+    el('discoverPopular').innerHTML = html;
+  }
+  function renderBalances() {
+    var total = 0;
+    var rows = Object.keys(balances).map(function (assetId) {
+      var t = tokenById(assetId);
+      var whole = t ? fromMinor(balances[assetId], t.decimals) : balances[assetId];
+      var usd = t && t.priceUsd ? Number(whole) * Number(t.priceUsd) : 0;
+      total += usd;
+      return '<div class="asset-row"><span><strong>' + (t ? t.symbol : assetId) + '</strong> <span class="muted">' + (t ? t.chainId : '') + '</span></span><span>' + whole + fmtUsd(usd) + '</span></div>';
+    }).join('');
+    el('balancesList').innerHTML = rows || '<p class="sub">No balances yet. Use Receive to fund this sandbox account.</p>';
+    el('totalBalance').textContent = '$' + total.toFixed(2);
+    updateSwapMeta();
+  }
+  function updateSwapMeta() {
+    var fromId = el('swapFromAsset').value;
+    var t = tokenById(fromId);
+    if (!t) return;
+    var bal = balances[fromId] ? fromMinor(balances[fromId], t.decimals) : '0';
+    var usd = usdOf(fromId, el('swapAmount').value || '0');
+    el('swapFromMeta').textContent = 'Available: ' + bal + ' ' + t.symbol + fmtUsd(usd) + '. Ramp minimums apply per route.';
+  }
+  function loadTokens() {
+    return api('/tokens').then(function (data) {
+      tokens = data.tokens || [];
+      ['swapFromAsset', 'swapToAsset', 'receiveAsset', 'sendAsset', 'sendPayAsset', 'limitFromAsset', 'limitToAsset'].forEach(function (id) { fillSelect(el(id)); });
+      el('swapFromAsset').value = 'stellar:USDC';
+      el('swapToAsset').value = 'solana:SOL';
+      renderExplore(); renderNetworks(); renderPopular(); renderRecent(); renderAddressBook();
+    });
+  }
+  function refresh() {
+    return api('/swap/balances').then(function (data) { balances = data.balances || {}; renderBalances(); });
+  }
+  function loadHealth() {
+    fetch(API + '/health').then(function (r) { return r.json(); }).then(function (h) {
+      el('networkStatus').textContent = 'Network status: ' + (h.ok ? 'operational' : 'degraded') + ' (' + (h.network || 'testnet') + ', sandbox, no live money).';
+    }).catch(function () { el('networkStatus').textContent = 'Network status: unavailable.'; });
+  }
+  function enterApp() {
+    var s = session();
+    el('authSection').style.display = 'none';
+    el('appSection').style.display = 'block';
+    el('appNav').style.display = 'flex';
+    el('bottomNav').style.display = '';
+    el('homeGreeting').textContent = 'Signed in as ' + (s ? s.masterId : '') + '.';
+    var startView = (location.hash || '').replace('#', '');
+    showView(['home', 'swap', 'explore', 'networks', 'activity', 'advanced', 'wallet'].includes(startView) ? startView : 'home');
+    loadTokens().then(refresh).then(loadOrders).catch(function (e) { el('signInStatus').textContent = e.message; });
+    loadHealth(); renderActivity();
+  }
+
   el('signUpButton').addEventListener('click', function () {
     var name = el('signUpName').value.trim();
     var email = el('signUpEmail').value.trim();
-    if (!name || !email) { el('signUpStatus').textContent = 'Enter your name and email.'; return; }
-    if (!el('signUpTerms').checked) { el('signUpStatus').textContent = 'Accept the Tester Terms to continue.'; return; }
+    if (!name || !email) { el('signUpStatus').textContent = 'Enter your full name and email.'; return; }
+    if (!el('signUpAcceptTerms').checked) { el('signUpStatus').textContent = 'Please accept the Tester Terms and Policy.'; return; }
     api('/register', 'POST', { businessName: name, email: email, acceptTerms: true, captchaId: captchaState.signup.id, captchaAnswer: el('signUpCaptchaAnswer').value.trim(), captchaToken: captchaState.signup.token }).then(function (account) {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: account.masterId, masterKey: account.masterKey }));
-      showDetails('signUpDetails', 'Save these now. Your Master Key is shown once.\nMaster ID: ' + account.masterId + '\nMaster Key: ' + account.masterKey + '\nMaster URL: ' + account.masterUrl);
-      return loadTokens().then(refresh);
-    }).then(function () {
-      el('signUpCard').style.display = 'none';
-      el('walletMain').style.display = '';
-      showTab('home');
+      el('signUpStatus').textContent = 'Account created. Your Master ID is ' + account.masterId + '. Save your Master Key from the developer page flow if shown again.';
+      enterApp();
     }).catch(function (e) { el('signUpStatus').textContent = 'Sign up failed: ' + e.message; loadCaptcha('signup'); });
   });
-  if (window.location.hash === '#signup') showAuth(true);
-  el('accessSelect').addEventListener('change', function () {
-    if (el('accessSelect').value) window.location.href = el('accessSelect').value;
-  });
+
   el('signInButton').addEventListener('click', function () {
-    var masterId = el('masterId').value.trim();
-    var masterKey = el('masterKey').value.trim();
+    var masterId = el('signInMasterId').value.trim();
+    var masterKey = el('signInMasterKey').value;
     if (!masterId || !masterKey) { el('signInStatus').textContent = 'Enter your Master ID and Master Key.'; return; }
     api('/signin', 'POST', { masterId: masterId, masterKey: masterKey, captchaId: captchaState.signin.id, captchaAnswer: el('signInCaptchaAnswer').value.trim(), captchaToken: captchaState.signin.token }).then(function () {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify({ masterId: masterId, masterKey: masterKey }));
       return loadTokens().then(refresh);
-    }).then(function () {
-      el('signInCard').style.display = 'none';
-      el('walletMain').style.display = '';
-      showTab('home');
-    }).catch(function (e) {
+    }).then(function () { enterApp(); }).catch(function (e) {
       sessionStorage.removeItem(SESSION_KEY);
       el('signInStatus').textContent = 'Sign in failed: ' + e.message;
       loadCaptcha('signin');
     });
   });
+
   el('signOutButton').addEventListener('click', function () {
     sessionStorage.removeItem(SESSION_KEY);
-    el('walletMain').style.display = 'none';
+    el('appSection').style.display = 'none';
+    el('appNav').style.display = 'none';
+    el('bottomNav').style.display = 'none';
+    el('authSection').style.display = 'block';
     showAuth(false);
   });
-  el('refreshButton').addEventListener('click', function () { refresh().catch(function (e) { el('walletStatus').textContent = e.message; }); });
-  document.querySelectorAll('[data-tab]').forEach(function (b) {
-    b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); });
-  });
+  el('refreshButton').addEventListener('click', function () { refresh(); });
 
-  el('recvButton').addEventListener('click', function () {
-    var asset = el('recvAsset').value;
-    api('/swap/quote', 'POST', { originAsset: asset, destinationAsset: asset, amount: minor(el('recvAmount').value, asset), swapType: 'EXACT_INPUT', dry: false })
-      .then(function (q) {
-        pending.receive = q;
-        showDetails('recvDetails', quoteText(q) + '\nSend your testnet deposit to this address with the memo, then simulate it below.');
-        el('recvSimulate').style.display = '';
-      }).catch(function (e) { showDetails('recvDetails', 'Error: ' + e.message); });
-  });
-  el('recvSimulate').addEventListener('click', function () {
-    if (!pending.receive) return;
-    settle(pending.receive).then(function (s) {
-      showDetails('recvDetails', 'Deposit status: ' + s.status);
-      return refresh();
-    }).catch(function (e) { showDetails('recvDetails', 'Error: ' + e.message); });
-  });
-
-  el('sendReview').addEventListener('click', function () {
-    api('/swap/quote', 'POST', {
-      originAsset: el('sendPay').value,
-      destinationAsset: el('sendToken').value,
-      amount: minor(el('sendAmount').value, el('sendToken').value),
-      swapType: 'EXACT_OUTPUT',
-      dry: true,
-      recipient: el('sendRecipient').value.trim() || undefined
-    }).then(function (q) {
-      pending.sendDry = q;
-      showDetails('sendDetails', quoteText(q));
-      el('sendConfirm').style.display = '';
-    }).catch(function (e) { showDetails('sendDetails', 'Error: ' + e.message); });
-  });
-  el('sendConfirm').addEventListener('click', function () {
-    api('/swap/quote', 'POST', {
-      originAsset: el('sendPay').value,
-      destinationAsset: el('sendToken').value,
-      amount: minor(el('sendAmount').value, el('sendToken').value),
-      swapType: 'EXACT_OUTPUT',
-      dry: false,
-      recipient: el('sendRecipient').value.trim() || undefined
-    }).then(function (q) { return settle(q); }).then(function (s) {
-      showDetails('sendDetails', 'Send status: ' + s.status);
-      return refresh();
-    }).catch(function (e) { showDetails('sendDetails', 'Error: ' + e.message); });
-  });
-
-  el('swapTabBtn').addEventListener('click', function () {
-    el('swapPane').style.display = ''; el('limitPane').style.display = 'none';
-    el('swapTabBtn').classList.add('active'); el('limitTabBtn').classList.remove('active');
-  });
-  el('limitTabBtn').addEventListener('click', function () {
-    el('swapPane').style.display = 'none'; el('limitPane').style.display = '';
-    el('limitTabBtn').classList.add('active'); el('swapTabBtn').classList.remove('active');
-    listOrders();
-  });
-  el('swapQuoteBtn').addEventListener('click', function () {
-    api('/swap/quote', 'POST', {
-      originAsset: el('swapSellAsset').value,
-      destinationAsset: el('swapBuyAsset').value,
-      amount: minor(el('swapSellAmount').value, el('swapSellAsset').value),
-      swapType: 'EXACT_INPUT',
-      dry: true
-    }).then(function (q) {
-      showDetails('swapDetails', quoteText(q));
-      el('swapDoBtn').style.display = '';
-    }).catch(function (e) { showDetails('swapDetails', 'Error: ' + e.message); });
-  });
-  el('swapDoBtn').addEventListener('click', function () {
-    api('/swap/quote', 'POST', {
-      originAsset: el('swapSellAsset').value,
-      destinationAsset: el('swapBuyAsset').value,
-      amount: minor(el('swapSellAmount').value, el('swapSellAsset').value),
-      swapType: 'EXACT_INPUT',
-      dry: false
-    }).then(function (q) { return settle(q); }).then(function (s) {
-      showDetails('swapDetails', 'Swap status: ' + s.status);
-      return refresh();
-    }).catch(function (e) { showDetails('swapDetails', 'Error: ' + e.message); });
-  });
-
-  function listOrders() {
-    return api('/swap/orders').then(function (data) {
-      var orders = data.orders || data || [];
-      if (!orders.length) { el('ordersList').innerHTML = '<p class="hint">No orders yet.</p>'; return; }
-      el('ordersList').innerHTML = orders.map(function (o) {
-        return '<div class="asset-row"><span><strong>' + o.status + '</strong></span><span>' + whole(o.amountIn, o.originAsset) + ' to ' + whole(o.limitAmountOut, o.destinationAsset) + '</span></div>';
-      }).join('');
-    }).catch(function () {});
-  }
-  el('limitCreate').addEventListener('click', function () {
-    var sell = el('limitSellAsset').value;
-    var buy = el('limitBuyAsset').value;
-    var amountIn = Number(el('limitSellAmount').value);
-    var limitOut = amountIn * Number(el('limitPrice').value);
-    var deadline = new Date(Date.now() + Number(el('limitExpiry').value) * 24 * 60 * 60000).toISOString();
-    api('/swap/orders', 'POST', { originAsset: sell, destinationAsset: buy, amountIn: minor(String(amountIn), sell), limitAmountOut: minor(limitOut.toFixed(10), buy), deadline: deadline })
-      .then(function (order) {
-        showDetails('limitDetails', 'Order created: ' + order.status + '. Funding it now.');
-        return api('/swap/orders/' + encodeURIComponent(order.orderId) + '/fund', 'POST', { amount: minor(String(amountIn), sell) });
-      }).then(function (order) {
-        showDetails('limitDetails', 'Order funded: ' + order.status + '. Simulating a fill.');
-        return api('/swap/orders/' + encodeURIComponent(order.orderId) + '/simulate-fill', 'POST', { fillAmountOut: String(order.limitAmountOut) });
-      }).then(function (order) {
-        showDetails('limitDetails', 'Order status: ' + order.status);
-        listOrders();
-        return refresh();
-      }).catch(function (e) { showDetails('limitDetails', 'Error: ' + e.message); });
-  });
-
-  function renderExplore() {
-    var priced = tokens.filter(function (t) { return t.priceUsd; }).slice(0, 12);
-    el('exploreList').innerHTML = priced.map(function (t) {
-      return '<div class="asset-row"><span><strong>' + label(t) + '</strong></span><span>$' + t.priceUsd + '</span></div>';
-    }).join('') || '<p class="hint">No priced assets.</p>';
-  }
-  var baseLoadTokens = loadTokens;
-  loadTokens = function () { return baseLoadTokens().then(renderExplore); };
-
-  function b64url(buf) {
-    var bytes = new Uint8Array(buf);
-    var str = '';
-    bytes.forEach(function (b) { str += String.fromCharCode(b); });
-    return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-  function fromB64url(s) {
-    var str = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
-    var bytes = new Uint8Array(str.length);
-    for (var i = 0; i < str.length; i++) bytes[i] = str.charCodeAt(i);
-    return bytes.buffer;
-  }
-  el('createPasskey').addEventListener('click', function () {
-    var s = session();
-    if (!s) return;
-    if (!window.PublicKeyCredential) { el('walletStatus').textContent = 'Passkeys are not supported in this browser.'; return; }
-    var challenge = new Uint8Array(32);
-    crypto.getRandomValues(challenge);
-    navigator.credentials.create({
-      publicKey: {
-        challenge: challenge,
-        rp: { name: 'Oruva Wallet' },
-        user: { id: new TextEncoder().encode(s.masterId), name: s.masterId, displayName: s.masterId },
-        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-        authenticatorSelection: { userVerification: 'required' },
-        timeout: 60000
-      }
-    }).then(function (cred) {
-      localStorage.setItem('oruvaWalletPasskey', JSON.stringify({ credentialId: b64url(cred.rawId), session: s }));
-      el('walletStatus').textContent = 'Passkey created. Next time, use Continue with a passkey.';
-    }).catch(function (e) { el('walletStatus').textContent = 'Passkey creation failed: ' + e.message; });
+  el('createPasskeyButton').addEventListener('click', function () {
+    if (!window.PublicKeyCredential || !navigator.credentials) { el('signInStatus').textContent = 'Passkeys are not available in this browser.'; return; }
+    var s = session(); if (!s) return;
+    var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+    navigator.credentials.create({ publicKey: { challenge: challenge, rp: { name: 'Oruva Intents' }, user: { id: new TextEncoder().encode(s.masterId), name: s.masterId, displayName: s.masterId }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { userVerification: 'preferred' } } })
+      .then(function () { localStorage.setItem('oruvaIntentsPasskeySession', JSON.stringify(s)); el('signInStatus').textContent = 'Passkey created for this device.'; })
+      .catch(function (e) { el('signInStatus').textContent = 'Passkey creation failed: ' + e.message; });
   });
   el('passkeyButton').addEventListener('click', function () {
-    var saved = null;
-    try { saved = JSON.parse(localStorage.getItem('oruvaWalletPasskey') || 'null'); } catch (e) {}
-    if (!saved) { el('signInStatus').textContent = 'No passkey on this device yet. Sign in with your Master Key, then create one.'; return; }
-    var challenge = new Uint8Array(32);
-    crypto.getRandomValues(challenge);
-    navigator.credentials.get({
-      publicKey: {
-        challenge: challenge,
-        allowCredentials: [{ type: 'public-key', id: fromB64url(saved.credentialId) }],
-        userVerification: 'required',
-        timeout: 60000
-      }
-    }).then(function () {
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(saved.session));
-      return loadTokens().then(refresh);
-    }).then(function () {
-      el('signInCard').style.display = 'none';
-      el('walletMain').style.display = '';
-      showTab('home');
-    }).catch(function (e) { el('signInStatus').textContent = 'Passkey sign in failed: ' + e.message; });
+    var stored = localStorage.getItem('oruvaIntentsPasskeySession');
+    if (!stored) { el('signInStatus').textContent = 'No passkey session on this device yet. Sign in once, then create a passkey in Advanced.'; return; }
+    if (!window.PublicKeyCredential || !navigator.credentials) { el('signInStatus').textContent = 'Passkeys are not available in this browser.'; return; }
+    var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+    navigator.credentials.get({ publicKey: { challenge: challenge, userVerification: 'preferred' } })
+      .then(function () { sessionStorage.setItem(SESSION_KEY, stored); enterApp(); })
+      .catch(function (e) { el('signInStatus').textContent = 'Passkey unlock failed: ' + e.message; });
   });
 
+  el('swapFromAsset').addEventListener('change', updateSwapMeta);
+  el('swapAmount').addEventListener('input', updateSwapMeta);
+  el('swapMaxButton').addEventListener('click', function () {
+    var t = tokenById(el('swapFromAsset').value); if (!t) return;
+    el('swapAmount').value = balances[t.assetId] ? fromMinor(balances[t.assetId], t.decimals) : '0';
+    updateSwapMeta();
+  });
+  el('reverseButton').addEventListener('click', function () {
+    var a = el('swapFromAsset').value; el('swapFromAsset').value = el('swapToAsset').value; el('swapToAsset').value = a; updateSwapMeta();
+  });
+  el('discoverSearch').addEventListener('input', function () {
+    var q = el('discoverSearch').value.trim().toLowerCase();
+    var rows = tokens.filter(function (t) { return !q || (t.symbol + ' ' + t.chainId + ' ' + t.assetId).toLowerCase().includes(q); }).slice(0, 20)
+      .map(function (t) { return '<div class="asset-row"><span><strong>' + t.symbol + '</strong> <span class="muted">' + t.chainId + '</span></span><button type="button" class="secondary" data-pick-asset="' + t.assetId + '">Use</button></div>'; }).join('');
+    el('discoverPopular').innerHTML = rows || '<p class="sub">No assets match.</p>';
+    document.querySelectorAll('[data-pick-asset]').forEach(function (b) { b.addEventListener('click', function () { el('swapFromAsset').value = b.getAttribute('data-pick-asset'); updateSwapMeta(); }); });
+  });
+  el('exploreSearch').addEventListener('input', renderExplore);
+  el('exploreNetwork').addEventListener('change', renderExplore);
+
+  function quoteRows(q) {
+    var inT = tokenById(q.originAsset); var outT = tokenById(q.destinationAsset);
+    var fees = q.fees || {};
+    return '<tr><td>You send</td><td>' + fromMinor(q.amountIn, inT.decimals) + ' ' + inT.symbol + ' (' + inT.chainId + ')</td></tr>'
+      + '<tr><td>You receive (estimated)</td><td>' + fromMinor(q.amountOut, outT.decimals) + ' ' + outT.symbol + ' (' + outT.chainId + ')</td></tr>'
+      + '<tr><td>Minimum received</td><td>' + fromMinor(q.minAmountOut || q.amountOut, outT.decimals) + ' ' + outT.symbol + '</td></tr>'
+      + '<tr><td>Rate</td><td>' + (q.rate || 'Shown in quote') + '</td></tr>'
+      + '<tr><td>Route</td><td>' + q.route + '</td></tr>'
+      + '<tr><td>Network and provider fees</td><td>Paid by you, itemized below</td></tr>'
+      + '<tr><td>Oruva platform fee</td><td>10% (' + (fees.platformFeeBps || 1000) + ' bps)</td></tr>'
+      + '<tr><td>Total fees (paid by you)</td><td>' + (fees.totalFeeBps || '') + ' bps</td></tr>'
+      + '<tr><td>Quote validity</td><td id="quoteExpiryCell">' + (q.deadline || 'See committed quote') + '</td></tr>'
+      + '<tr><td>Estimated completion</td><td>Estimate only, provider dependent</td></tr>'
+      + '<tr><td>Refund destination</td><td>' + (q.refundTo || el('swapRefundTo').value || 'Not set') + '</td></tr>';
+  }
+  el('swapQuoteButton').addEventListener('click', function () {
+    var inT = tokenById(el('swapFromAsset').value); var outT = tokenById(el('swapToAsset').value);
+    if (!inT || !outT) return;
+    var amount = el('swapAmount').value.trim();
+    if (!amount || Number(amount) <= 0) { el('swapStatus').textContent = 'Enter an amount.'; return; }
+    rememberAsset(inT.assetId); rememberAsset(outT.assetId);
+    var body = { dry: true, swapType: el('swapType').value, originAsset: inT.assetId, destinationAsset: outT.assetId, amount: toMinor(amount, el('swapType').value === 'EXACT_OUTPUT' ? outT.decimals : inT.decimals), refundTo: el('swapRefundTo').value.trim() || 'oruva-sandbox-refund', recipient: el('swapRecipient').value.trim() || 'oruva-sandbox-recipient' };
+    api('/swap/quote', 'POST', body).then(function (q) {
+      pendingQuote = q;
+      el('quotePanel').innerHTML = '<table class="quote">' + quoteRows(q) + '</table><p class="sub">Review carefully. The output above is an estimate; the minimum received is the protected floor for this quote.</p>';
+      el('confirmTable').innerHTML = quoteRows(q);
+      el('confirmPanel').style.display = 'block';
+      el('swapStatus').textContent = 'Quote ready. Confirm to create the intent and receive deposit instructions.';
+    }).catch(function (e) { el('swapStatus').textContent = 'Quote failed: ' + e.message; });
+  });
+  function renderSteps(status) {
+    var order = ['PENDING_DEPOSIT', 'KNOWN_DEPOSIT_TX', 'PROCESSING', 'SUCCESS'];
+    var labels = [
+      ['Intent created', 'Request and quote accepted.'],
+      ['Deposit awaiting confirmation', 'Send the required asset using the deposit instructions.'],
+      ['Deposit detected', 'The deposit is recognized. This is not yet settlement.'],
+      ['Execution in progress', 'The solver or execution provider processes the intent.'],
+      ['Settlement', 'The destination asset is being delivered.'],
+      ['Completed', 'Destination delivery is confirmed.']
+    ];
+    var idx = order.indexOf(status);
+    if (status === 'SUCCESS') idx = 5;
+    else if (status === 'PROCESSING') idx = 4;
+    else if (status === 'KNOWN_DEPOSIT_TX') idx = 3;
+    else if (status === 'PENDING_DEPOSIT') idx = 1;
+    else idx = 2;
+    el('executionSteps').innerHTML = labels.map(function (s, i) {
+      var cls = i < idx ? 'done' : (i === idx ? 'current' : '');
+      return '<li class="' + cls + '"><span class="dot">' + (i + 1) + '</span><span><span class="t">' + s[0] + '</span><br><span class="d">' + s[1] + '</span></span></li>';
+    }).join('');
+  }
+  el('confirmSwapButton').addEventListener('click', function () {
+    var inT = tokenById(el('swapFromAsset').value); var outT = tokenById(el('swapToAsset').value);
+    var amount = el('swapAmount').value.trim();
+    var body = { dry: false, swapType: el('swapType').value, originAsset: inT.assetId, destinationAsset: outT.assetId, amount: toMinor(amount, el('swapType').value === 'EXACT_OUTPUT' ? outT.decimals : inT.decimals), refundTo: el('swapRefundTo').value.trim() || 'oruva-sandbox-refund', recipient: el('swapRecipient').value.trim() || 'oruva-sandbox-recipient' };
+    api('/swap/quote', 'POST', body).then(function (q) {
+      currentSwap = q;
+      el('executionPanel').style.display = 'block';
+      renderSteps(q.status || 'PENDING_DEPOSIT');
+      el('depositInfo').textContent = 'Deposit address: ' + (q.depositAddress || 'See quote') + '. Memo: ' + (q.depositMemo || q.swapId || '') + '. Quote deadline: ' + (q.deadline || '') + '. Swap ID: ' + (q.swapId || '') + '.';
+      recordActivity({ title: 'Swap ' + inT.symbol + ' to ' + outT.symbol, detail: 'Swap ID ' + (q.swapId || ''), status: q.status || 'PENDING_DEPOSIT' });
+      el('swapStatus').textContent = 'Intent created. Follow the deposit instructions, then check status.';
+    }).catch(function (e) { el('swapStatus').textContent = 'Confirmation failed: ' + e.message; });
+  });
+  el('simulateDepositButton').addEventListener('click', function () {
+    if (!currentSwap) return;
+    api('/swap/deposit/submit', 'POST', { swapId: currentSwap.swapId, txHash: 'sandbox-deposit-' + Date.now() }).then(function (s) {
+      currentSwap = Object.assign({}, currentSwap, s);
+      renderSteps(s.status);
+      el('swapStatus').textContent = 'Deposit submitted. Status: ' + s.status + '.';
+      recordActivity({ title: 'Deposit for swap ' + currentSwap.swapId, detail: 'Sandbox deposit submitted', status: s.status });
+      return refresh();
+    }).catch(function (e) { el('swapStatus').textContent = 'Deposit failed: ' + e.message; });
+  });
+  el('checkStatusButton').addEventListener('click', function () {
+    if (!currentSwap) return;
+    api('/swap/status?swapId=' + encodeURIComponent(currentSwap.swapId)).then(function (s) {
+      renderSteps(s.status);
+      el('swapStatus').textContent = 'Status: ' + s.status + (s.status === 'SUCCESS' ? '. Destination delivery confirmed.' : '. Not yet settled.');
+      recordActivity({ title: 'Swap status check', detail: 'Swap ID ' + currentSwap.swapId, status: s.status });
+      return refresh();
+    }).catch(function (e) { el('swapStatus').textContent = 'Status check failed: ' + e.message; });
+  });
+
+  el('receiveButton').addEventListener('click', function () {
+    var t = tokenById(el('receiveAsset').value); if (!t) return;
+    var one = toMinor('1', t.decimals);
+    api('/swap/quote', 'POST', { dry: false, swapType: 'EXACT_INPUT', originAsset: t.assetId, destinationAsset: t.assetId, amount: one, refundTo: 'oruva-sandbox-refund', recipient: 'oruva-sandbox-recipient' }).then(function (q) {
+      var data = encodeURIComponent((q.depositAddress || '') + '?memo=' + (q.depositMemo || q.swapId || ''));
+      el('receiveResult').innerHTML = '<img class="qr" alt="Deposit QR code" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + data + '"><p class="sub">Deposit address: <strong>' + (q.depositAddress || '') + '</strong><br>Memo: <strong>' + (q.depositMemo || q.swapId || '') + '</strong><br>Network: ' + t.chainId + '. Send only ' + t.symbol + ' on this network to this address.</p>';
+      el('receiveStatus').textContent = 'Deposit instructions ready. Status: ' + (q.status || 'PENDING_DEPOSIT') + '.';
+      currentSwap = q;
+      recordActivity({ title: 'Receive ' + t.symbol, detail: 'Deposit instructions created', status: q.status || 'PENDING_DEPOSIT' });
+    }).catch(function (e) { el('receiveStatus').textContent = 'Receive failed: ' + e.message; });
+  });
+
+  el('sendReviewButton').addEventListener('click', function () {
+    var outT = tokenById(el('sendAsset').value); var inT = tokenById(el('sendPayAsset').value);
+    var amount = el('sendAmount').value.trim();
+    if (!outT || !inT || !amount || Number(amount) <= 0) { el('sendStatus').textContent = 'Choose assets and enter an amount.'; return; }
+    if (!el('sendRecipient').value.trim()) { el('sendStatus').textContent = 'Enter the recipient.'; return; }
+    api('/swap/quote', 'POST', { dry: true, swapType: 'EXACT_OUTPUT', originAsset: inT.assetId, destinationAsset: outT.assetId, amount: toMinor(amount, outT.decimals), refundTo: 'oruva-sandbox-refund', recipient: el('sendRecipient').value.trim() }).then(function (q) {
+      pendingSend = q;
+      el('sendConfirmTable').innerHTML = quoteRows(q);
+      el('sendConfirm').style.display = 'block';
+      el('sendStatus').textContent = 'Review the send details, including fees and the refund destination, then confirm.';
+    }).catch(function (e) { el('sendStatus').textContent = 'Review failed: ' + e.message; });
+  });
+  el('sendConfirmButton').addEventListener('click', function () {
+    var outT = tokenById(el('sendAsset').value); var inT = tokenById(el('sendPayAsset').value);
+    api('/swap/quote', 'POST', { dry: false, swapType: 'EXACT_OUTPUT', originAsset: inT.assetId, destinationAsset: outT.assetId, amount: toMinor(el('sendAmount').value.trim(), outT.decimals), refundTo: 'oruva-sandbox-refund', recipient: el('sendRecipient').value.trim() }).then(function (q) {
+      currentSwap = q;
+      el('sendStatus').textContent = 'Send created. Deposit instructions are in the Swap execution tracker. Status: ' + (q.status || 'PENDING_DEPOSIT') + '.';
+      recordActivity({ title: 'Send ' + outT.symbol + ' to ' + el('sendRecipient').value.trim(), detail: 'Swap ID ' + (q.swapId || ''), status: q.status || 'PENDING_DEPOSIT' });
+      showView('swap');
+      el('executionPanel').style.display = 'block';
+      renderSteps(q.status || 'PENDING_DEPOSIT');
+      el('depositInfo').textContent = 'Deposit address: ' + (q.depositAddress || '') + '. Memo: ' + (q.depositMemo || q.swapId || '') + '. Swap ID: ' + (q.swapId || '') + '.';
+    }).catch(function (e) { el('sendStatus').textContent = 'Send failed: ' + e.message; });
+  });
+
+  function loadOrders() {
+    return api('/swap/orders').then(function (data) {
+      var orders = data.orders || [];
+      el('ordersList').innerHTML = orders.length ? orders.map(function (o) {
+        return '<div class="asset-row"><span><strong>' + o.orderId + '</strong><br><span class="muted">' + o.originAsset + ' to ' + o.destinationAsset + '</span></span><span class="pill">' + o.status + '</span></div>';
+      }).join('') : '<p class="sub">No orders yet.</p>';
+    }).catch(function () { el('ordersList').innerHTML = '<p class="sub">Orders unavailable.</p>'; });
+  }
+  el('refreshOrdersButton').addEventListener('click', loadOrders);
+  el('createOrderButton').addEventListener('click', function () {
+    var inT = tokenById(el('limitFromAsset').value); var outT = tokenById(el('limitToAsset').value);
+    var amountIn = el('limitAmountIn').value.trim(); var price = Number(el('limitPrice').value);
+    if (!inT || !outT || !amountIn || !price) { el('limitStatus').textContent = 'Enter amount and limit price.'; return; }
+    var limitOut = String(Math.floor(Number(amountIn) * price * (10 ** outT.decimals)));
+    var deadline = new Date(Date.now() + Number(el('limitExpiryDays').value) * 24 * 3600000).toISOString();
+    api('/swap/orders', 'POST', { originAsset: inT.assetId, destinationAsset: outT.assetId, amountIn: toMinor(amountIn, inT.decimals), limitAmountOut: limitOut, recipient: 'oruva-sandbox-recipient', refundTo: 'oruva-sandbox-refund', deadline: deadline }).then(function (o) {
+      return api('/swap/orders/' + o.orderId + '/fund', 'POST', {}).then(function (funded) {
+        el('limitStatus').textContent = 'Limit order ' + funded.orderId + ' is ' + funded.status + '.';
+        recordActivity({ title: 'Limit order ' + inT.symbol + ' to ' + outT.symbol, detail: funded.orderId, status: funded.status });
+        return loadOrders();
+      });
+    }).catch(function (e) { el('limitStatus').textContent = 'Order failed: ' + e.message; });
+  });
+
+  el('recoveryCheckButton').addEventListener('click', function () {
+    var id = el('recoverySwapId').value.trim();
+    if (!id) { el('recoveryStatus').textContent = 'Enter a swap ID.'; return; }
+    api('/swap/status?swapId=' + encodeURIComponent(id)).then(function (s) {
+      var msg = {
+        PENDING_DEPOSIT: 'Awaiting deposit. Send the exact asset and amount from the quote instructions before the deadline.',
+        KNOWN_DEPOSIT_TX: 'Deposit detected. Settlement is not yet confirmed; keep tracking.',
+        PROCESSING: 'Execution in progress. The provider is processing the intent.',
+        INCOMPLETE_DEPOSIT: 'Underpaid deposit. Send the remaining amount if the quote is still valid, or wait for the provider-supported refund path.',
+        SUCCESS: 'Completed. Destination delivery is confirmed.',
+        REFUNDED: 'Refunded to the refund destination on the quote.',
+        FAILED: 'Failed. Contact support with this swap ID; recovery follows provider-supported procedures and is not guaranteed.'
+      }[s.status] || ('Status: ' + s.status);
+      el('recoveryStatus').textContent = msg;
+    }).catch(function (e) { el('recoveryStatus').textContent = 'Recovery check failed: ' + e.message; });
+  });
+
+  el('addrSaveButton').addEventListener('click', function () {
+    var label = el('addrLabel').value.trim(); var value = el('addrValue').value.trim();
+    if (!label || !value) return;
+    var list = addressBook(); list.push({ label: label, value: value });
+    localStorage.setItem(ADDR_KEY, JSON.stringify(list));
+    el('addrLabel').value = ''; el('addrValue').value = '';
+    renderAddressBook();
+  });
+
+  var connectTargets = [
+    { name: 'EVM wallet', detect: function () { return !!window.ethereum; }, connect: function () { return window.ethereum.request({ method: 'eth_requestAccounts' }).then(function (a) { return a[0]; }); } },
+    { name: 'Stellar (Freighter)', detect: function () { return !!window.freighter; }, connect: function () { return window.freighter.requestAccess().then(function () { return window.freighter.getAddress(); }).then(function (r) { return r.address || r; }); } },
+    { name: 'Solana wallet', detect: function () { return !!window.solana; }, connect: function () { return window.solana.connect().then(function (r) { return r.publicKey.toString(); }); } },
+    { name: 'NEAR wallet', detect: function () { return false; } },
+    { name: 'TON wallet', detect: function () { return false; } },
+    { name: 'Tron wallet', detect: function () { return false; } }
+  ];
+  el('walletConnectList').innerHTML = connectTargets.map(function (t, i) {
+    return '<div class="asset-row"><span>' + t.name + '</span><button type="button" class="secondary" data-connect="' + i + '">Connect</button></div>';
+  }).join('');
   document.querySelectorAll('[data-connect]').forEach(function (b) {
     b.addEventListener('click', function () {
-      var kind = b.getAttribute('data-connect');
-      var done = function (text) { showDetails('connectDetails', text); };
-      if (kind === 'evm' && window.ethereum) {
-        window.ethereum.request({ method: 'eth_requestAccounts' }).then(function (accounts) {
-          done('EVM wallet connected: ' + accounts[0]);
-        }).catch(function (e) { done('EVM connection failed: ' + e.message); });
-      } else if (kind === 'stellar' && window.freighter) {
-        window.freighter.getPublicKey().then(function (pk) { done('Stellar wallet connected: ' + pk); })
-          .catch(function (e) { done('Stellar connection failed: ' + e.message); });
-      } else if (kind === 'solana' && window.solana) {
-        window.solana.connect().then(function (r) { done('Solana wallet connected: ' + r.publicKey.toString()); })
-          .catch(function (e) { done('Solana connection failed: ' + e.message); });
-      } else {
-        done('No ' + kind + ' wallet was detected in this browser. Install a testnet wallet for this network, then try again. Your Oruva sandbox wallet works without one.');
-      }
+      var t = connectTargets[Number(b.getAttribute('data-connect'))];
+      if (!t.detect()) { el('walletConnectStatus').textContent = t.name + ' not detected in this browser. Install or open the wallet extension, then try again.'; return; }
+      t.connect().then(function (addr) { el('walletConnectStatus').textContent = t.name + ' connected: ' + addr; el('walletConnStatus').textContent = t.name + ' connected (external, under your control)'; })
+        .catch(function (e) { el('walletConnectStatus').textContent = 'Connection failed: ' + e.message; });
     });
   });
 
-  if (session()) {
-    loadTokens().then(refresh).then(function () {
-      el('signInCard').style.display = 'none';
-      el('walletMain').style.display = '';
-    }).catch(function () { sessionStorage.removeItem(SESSION_KEY); });
-  }
+  if (session()) enterApp();
+  else if (location.hash === '#signup') showAuth(true);
 })();
 </script>
 </body>

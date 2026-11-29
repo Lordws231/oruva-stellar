@@ -85,6 +85,31 @@ export function createTesterHttpServer({
     if (challenge.expiresAt < Date.now()) return false;
     return String(body.captchaAnswer ?? '').trim() === challenge.answer;
   }
+  function openApiSpec() {
+    const op = (summary) => ({ summary, security: [{ apiKey: [] }], responses: { 200: { description: 'Success' }, 400: { description: 'Validation or authorization error' } } });
+    return {
+      openapi: '3.0.3',
+      info: { title: 'Oruva Intents Tester API', version: '1.0.0', description: 'Testnet sandbox API. No live money. Users pay all fees including the 10% Oruva platform fee. Ramp minimum $0.5, $5 on routes whose fixed costs require it.' },
+      servers: [{ url: 'https://intents.oruva.com.ng/tester/v1' }],
+      components: { securitySchemes: { apiKey: { type: 'apiKey', in: 'header', name: 'x-api-key' } } },
+      paths: {
+        '/health': { get: op('Service health') },
+        '/tokens': { get: op('List supported assets and networks') },
+        '/swap/quote': { post: op('Request a dry or committed swap quote') },
+        '/swap/deposit/submit': { post: op('Submit a sandbox deposit for a committed quote') },
+        '/swap/status': { get: op('Retrieve swap status by deposit memo or swap id') },
+        '/swap/orders': { get: op('List limit orders'), post: op('Create a limit order') },
+        '/intents/quote': { post: op('Request a tester intent quote') },
+        '/intents/submit': { post: op('Submit a quoted intent with an idempotency key') },
+        '/account/applications': { get: op('List applications'), post: op('Create an application') },
+        '/account/keys': { get: op('List API keys'), post: op('Create a scoped expiring key') },
+        '/account/webhooks': { get: op('List webhook endpoints'), post: op('Create a webhook endpoint') },
+        '/account/logs': { get: op('API request logs') },
+        '/account/usage': { get: op('Usage and analytics from actual sandbox records') },
+      },
+    };
+  }
+
   async function servePage(response, fileName) {
     const html = await readFile(join(dashboardDir, fileName), 'utf8');
     sendHtml(response, html);
@@ -95,6 +120,20 @@ export function createTesterHttpServer({
       const url = new URL(request.url, 'http://localhost');
       const path = url.pathname.replace(/\/$/, '') || '/';
       const method = request.method ?? 'GET';
+      const startedAt = Date.now();
+      if (path.startsWith('/tester/v1/') && request.headers['x-api-key']) {
+        response.on('finish', () => {
+          api.recordRequestLog({
+            headers: request.headers,
+            entry: {
+              endpoint: `${method} ${path}`,
+              httpStatus: response.statusCode,
+              durationMs: Date.now() - startedAt,
+              at: new Date().toISOString(),
+            },
+          });
+        });
+      }
 
       if (method === 'OPTIONS') {
         sendJson(response, 204, {});
@@ -118,6 +157,18 @@ export function createTesterHttpServer({
       }
       if (method === 'GET' && (path === '/dev' || path === '/register' || path === '/signin')) {
         await servePage(response, 'index.html');
+        return;
+      }
+      if (method === 'GET' && (path === '/developers' || path === '/developers/playground' || path === '/developers/dashboard' || path === '/developers/sign-in')) {
+        await servePage(response, 'index.html');
+        return;
+      }
+      if (method === 'GET' && (path === '/developers/docs' || path === '/developers/api-reference' || path === '/developers/sdks')) {
+        await servePage(response, 'docs.html');
+        return;
+      }
+      if (method === 'GET' && path === '/developers/status') {
+        await servePage(response, 'status.html');
         return;
       }
       if (method === 'GET' && path === '/status') {
@@ -178,6 +229,52 @@ export function createTesterHttpServer({
           headers: request.headers,
           params: { keyId: decodeURIComponent(revokeMatch[1]) },
         }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/account/applications') {
+        sendJson(response, 201, api.createApplication({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/account/applications') {
+        sendJson(response, 200, api.listApplications({ headers: request.headers }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/account/logs') {
+        sendJson(response, 200, api.listLogs({ headers: request.headers }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/account/usage') {
+        sendJson(response, 200, api.usage({ headers: request.headers }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/account/webhooks') {
+        sendJson(response, 201, api.createWebhook({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/account/webhooks') {
+        sendJson(response, 200, api.listWebhooks({ headers: request.headers }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/account/webhooks/deliveries') {
+        sendJson(response, 200, api.listWebhookDeliveries({ headers: request.headers }));
+        return;
+      }
+      const webhookTestMatch = path.match(/^\/tester\/v1\/account\/webhooks\/([^/]+)\/test$/);
+      if (method === 'POST' && webhookTestMatch) {
+        sendJson(response, 200, await api.testWebhook({ headers: request.headers, params: { webhookId: decodeURIComponent(webhookTestMatch[1]) } }));
+        return;
+      }
+      const webhookDisableMatch = path.match(/^\/tester\/v1\/account\/webhooks\/([^/]+)\/disable$/);
+      if (method === 'POST' && webhookDisableMatch) {
+        sendJson(response, 200, api.disableWebhook({ headers: request.headers, params: { webhookId: decodeURIComponent(webhookDisableMatch[1]) } }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/account/production-access') {
+        sendJson(response, 201, api.requestProductionAccess({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/openapi.json') {
+        sendJson(response, 200, openApiSpec());
         return;
       }
       if (method === 'POST' && path === '/tester/v1/keys') {

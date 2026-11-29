@@ -7,7 +7,7 @@
 // record is isolated per API key. Settlement here is simulated:
 // no real funds move and no mainnet path exists in this module.
 
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { API_KEY_SCOPES, ApiKeyStore } from './apiKeys.js';
 import {
   ApiKeyRateLimiter,
@@ -49,6 +49,17 @@ export const TESTER_API_ROUTES = Object.freeze([
   'POST /tester/v1/swap/orders/:orderId/simulate-fill',
   'POST /tester/v1/swap/orders/:orderId/cancel',
   'GET /tester/v1/swap/balances',
+  'POST /tester/v1/account/applications',
+  'GET /tester/v1/account/applications',
+  'GET /tester/v1/account/logs',
+  'GET /tester/v1/account/usage',
+  'POST /tester/v1/account/webhooks',
+  'GET /tester/v1/account/webhooks',
+  'POST /tester/v1/account/webhooks/:webhookId/test',
+  'POST /tester/v1/account/webhooks/:webhookId/disable',
+  'GET /tester/v1/account/webhooks/deliveries',
+  'POST /tester/v1/account/production-access',
+  'GET /tester/v1/openapi.json',
 ]);
 
 const TESTER_SCOPES = Object.freeze([
@@ -90,6 +101,70 @@ export function createTesterApi({
   const accounts = new Map();
   const accountsByEmail = new Map();
   const keyAccounts = new Map();
+  const applications = new Map();
+  const apiLogs = new Map();
+  const webhooks = new Map();
+  const webhookDeliveries = new Map();
+  const productionRequests = new Map();
+
+  const WEBHOOK_EVENTS = Object.freeze([
+    'quote.created', 'quote.expired', 'intent.created', 'intent.accepted',
+    'deposit.detected', 'intent.processing', 'intent.completed',
+    'intent.failed', 'intent.refund_pending', 'intent.refunded',
+  ]);
+
+  function accountList(store, masterId) {
+    if (!store.has(masterId)) store.set(masterId, []);
+    return store.get(masterId);
+  }
+
+  function recordLog(masterId, entry) {
+    const list = accountList(apiLogs, masterId);
+    list.unshift({ requestId: `req-${randomUUID()}`, environment: 'sandbox', ...entry });
+    if (list.length > 200) list.length = 200;
+  }
+
+  async function deliverWebhook(masterId, hook, event) {
+    const body = JSON.stringify(event);
+    const signature = createHmac('sha256', hook.secret).update(body).digest('hex');
+    const delivery = {
+      deliveryId: `dlv-${randomUUID()}`,
+      webhookId: hook.webhookId,
+      eventId: event.id,
+      type: event.type,
+      url: hook.url,
+      status: 'pending',
+      httpStatus: null,
+      at: new Date().toISOString(),
+    };
+    try {
+      const response = await fetch(hook.url, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-oruva-event-id': event.id,
+          'x-oruva-signature': `sha256=${signature}`,
+        },
+        body,
+        signal: AbortSignal.timeout(5000),
+      });
+      delivery.httpStatus = response.status;
+      delivery.status = response.ok ? 'delivered' : 'failed';
+    } catch {
+      delivery.status = 'failed';
+    }
+    accountList(webhookDeliveries, masterId).unshift(delivery);
+    return delivery;
+  }
+
+  function emitEvent(masterId, type, data) {
+    const event = { id: `evt-${randomUUID()}`, type, createdAt: new Date().toISOString(), data };
+    for (const hook of accountList(webhooks, masterId)) {
+      if (hook.disabled || !hook.events.includes(type)) continue;
+      deliverWebhook(masterId, hook, event).catch(() => {});
+    }
+    return event;
+  }
 
   function requireEmail(email) {
     if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -329,6 +404,7 @@ export function createTesterApi({
         idempotencyKey: `${verified.masterId}:${body.idempotencyKey ?? ''}`,
       });
       intentOwners.set(record.intentId, verified.masterId);
+      emitEvent(verified.masterId, 'intent.created', { intentId: record.intentId, status: record.status });
       return { ...record, sandbox: true, network: TESTER_NETWORK };
     },
 
@@ -342,6 +418,7 @@ export function createTesterApi({
       const verified = authorize(headers, API_KEY_SCOPES.REFUND);
       ownedIntent(verified.masterId, params.intentId);
       const record = service.refund(params.intentId);
+      emitEvent(verified.masterId, 'intent.refunded', { intentId: params.intentId, status: record.status });
       return { ...record, sandbox: true, network: TESTER_NETWORK };
     },
 
@@ -367,7 +444,136 @@ export function createTesterApi({
         txHash: `tester-settle-${record.intentId}`,
         simulated: true,
       });
+      emitEvent(verified.masterId, 'intent.completed', { intentId: record.intentId, status: settled.status });
       return { ...settled, sandbox: true, network: TESTER_NETWORK };
+    },
+
+    recordRequestLog({ headers, entry } = {}) {
+      try {
+        const verified = authorize(headers, null);
+        recordLog(verified.masterId, entry);
+      } catch {
+        // Unauthenticated requests are not attributed to an account log.
+      }
+    },
+
+    createApplication({ headers, body = {} } = {}) {
+      const { verified } = requireMaster(headers);
+      const name = requireLabel(body.name);
+      const permissions = Array.isArray(body.permissions) ? body.permissions.filter((p) => typeof p === 'string') : [];
+      const app = {
+        applicationId: `oruva-app-${randomUUID()}`,
+        name,
+        description: typeof body.description === 'string' ? body.description.slice(0, 500) : '',
+        category: typeof body.category === 'string' ? body.category.slice(0, 80) : 'other',
+        websiteUrl: typeof body.websiteUrl === 'string' ? body.websiteUrl.slice(0, 300) : '',
+        useCase: typeof body.useCase === 'string' ? body.useCase.slice(0, 500) : '',
+        expectedVolume: typeof body.expectedVolume === 'string' ? body.expectedVolume.slice(0, 80) : '',
+        contactEmail: typeof body.contactEmail === 'string' ? body.contactEmail.slice(0, 200) : '',
+        permissions,
+        environments: { sandbox: 'active', production: 'restricted' },
+        createdAt: new Date().toISOString(),
+      };
+      accountList(applications, verified.masterId).push(app);
+      return app;
+    },
+
+    listApplications({ headers } = {}) {
+      const { verified } = requireMaster(headers);
+      return { applications: accountList(applications, verified.masterId) };
+    },
+
+    listLogs({ headers } = {}) {
+      const { verified } = requireMaster(headers);
+      return { logs: accountList(apiLogs, verified.masterId) };
+    },
+
+    usage({ headers } = {}) {
+      const { verified, account } = requireMaster(headers);
+      const logs = accountList(apiLogs, verified.masterId);
+      const successful = logs.filter((l) => l.httpStatus < 400).length;
+      const durations = logs.map((l) => l.durationMs || 0);
+      const deliveries = accountList(webhookDeliveries, verified.masterId);
+      const delivered = deliveries.filter((d) => d.status === 'delivered').length;
+      const intents = [...intentOwners.values()].filter((m) => m === verified.masterId).length;
+      return {
+        environment: 'sandbox',
+        totalRequests: logs.length,
+        successfulRequests: successful,
+        failedRequests: logs.length - successful,
+        activeApplications: accountList(applications, verified.masterId).length,
+        activeApiKeys: 1 + (account.subKeyIds?.length ?? 0),
+        intentExecutions: intents,
+        webhookDeliveries: deliveries.length,
+        webhookDeliverySuccessRate: deliveries.length ? delivered / deliveries.length : null,
+        averageLatencyMs: durations.length ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null,
+        developerLevel: 'Level 1 Explorer',
+        productionAccess: productionRequests.get(verified.masterId)?.status ?? 'not_requested',
+      };
+    },
+
+    createWebhook({ headers, body = {} } = {}) {
+      const { verified } = requireMaster(headers);
+      if (typeof body.url !== 'string' || !/^https?:\/\//.test(body.url)) {
+        throw new Error('a valid webhook url is required');
+      }
+      const events = Array.isArray(body.events) ? body.events.filter((e) => WEBHOOK_EVENTS.includes(e)) : [];
+      if (events.length === 0) throw new Error(`events must include at least one of: ${WEBHOOK_EVENTS.join(', ')}`);
+      const hook = {
+        webhookId: `wh-${randomUUID()}`,
+        url: body.url,
+        events,
+        secret: `whsec_${randomUUID().replaceAll('-', '')}`,
+        disabled: false,
+        createdAt: new Date().toISOString(),
+      };
+      accountList(webhooks, verified.masterId).push(hook);
+      return { webhookId: hook.webhookId, url: hook.url, events: hook.events, signingSecret: hook.secret, note: 'Store the signing secret now; verify x-oruva-signature (HMAC SHA-256) before trusting events.' };
+    },
+
+    listWebhooks({ headers } = {}) {
+      const { verified } = requireMaster(headers);
+      return {
+        webhooks: accountList(webhooks, verified.masterId).map((h) => ({
+          webhookId: h.webhookId, url: h.url, events: h.events, disabled: h.disabled, createdAt: h.createdAt,
+        })),
+        availableEvents: [...WEBHOOK_EVENTS],
+      };
+    },
+
+    async testWebhook({ headers, params = {} } = {}) {
+      const { verified } = requireMaster(headers);
+      const hook = accountList(webhooks, verified.masterId).find((h) => h.webhookId === params.webhookId);
+      if (!hook) throw new Error('webhook not found');
+      const event = { id: `evt-${randomUUID()}`, type: 'intent.created', createdAt: new Date().toISOString(), data: { test: true, note: 'Oruva Intents webhook test event' } };
+      const delivery = await deliverWebhook(verified.masterId, hook, event);
+      return { delivery };
+    },
+
+    disableWebhook({ headers, params = {} } = {}) {
+      const { verified } = requireMaster(headers);
+      const hook = accountList(webhooks, verified.masterId).find((h) => h.webhookId === params.webhookId);
+      if (!hook) throw new Error('webhook not found');
+      hook.disabled = true;
+      return { webhookId: hook.webhookId, disabled: true };
+    },
+
+    listWebhookDeliveries({ headers } = {}) {
+      const { verified } = requireMaster(headers);
+      return { deliveries: accountList(webhookDeliveries, verified.masterId) };
+    },
+
+    requestProductionAccess({ headers, body = {} } = {}) {
+      const { verified } = requireMaster(headers);
+      const request = {
+        status: 'pending_review',
+        note: 'Production access requires verification, application review and regulatory assessment. An approved key is not a regulatory licence.',
+        jurisdiction: typeof body.jurisdiction === 'string' ? body.jurisdiction.slice(0, 120) : '',
+        businessModel: typeof body.businessModel === 'string' ? body.businessModel.slice(0, 500) : '',
+        requestedAt: new Date().toISOString(),
+      };
+      productionRequests.set(verified.masterId, request);
+      return request;
     },
 
     tokens() {
@@ -376,12 +582,17 @@ export function createTesterApi({
 
     async swapQuote({ headers, body = {} } = {}) {
       const verified = authorize(headers, API_KEY_SCOPES.QUOTE);
-      return swapApi.quote({ ownerId: verified.masterId, body });
+      const quote = await swapApi.quote({ ownerId: verified.masterId, body });
+      if (body.dry !== true) emitEvent(verified.masterId, 'quote.created', { swapId: quote.swapId, status: quote.status });
+      return quote;
     },
 
     swapDepositSubmit({ headers, body = {} } = {}) {
       const verified = authorize(headers, API_KEY_SCOPES.SUBMIT);
-      return swapApi.depositSubmit({ ownerId: verified.masterId, body });
+      const result = swapApi.depositSubmit({ ownerId: verified.masterId, body });
+      emitEvent(verified.masterId, 'deposit.detected', { swapId: body.swapId, status: result.status });
+      if (result.status === 'SUCCESS') emitEvent(verified.masterId, 'intent.completed', { swapId: body.swapId, status: result.status });
+      return result;
     },
 
     swapStatus({ headers, query = {} } = {}) {

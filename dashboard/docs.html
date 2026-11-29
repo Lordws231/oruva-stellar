@@ -93,6 +93,71 @@ curl -X POST "$BASE/tester/v1/intents/&lt;intentId&gt;/simulate-fill" \
     <p>The TypeScript SDK offers <code>createTesterClient({ baseUrl, apiKey })</code> with quote, submit, status, refund, simulateFill and resetSandbox. Full markdown reference: <a href="https://github.com/Lordws231/oruva-stellar/blob/main/docs/tester-api.md">docs/tester-api.md</a> and <a href="https://github.com/Lordws231/oruva-stellar/blob/main/docs/developer-quickstart.md">docs/developer-quickstart.md</a> in the repository.</p>
     <p>Testnet bond escrow instance: <code>CAXOQEOG2UVT5DJZF76NMBIZRPPVIQOKPQTBP67OTYMV2MGED7AMJU6X</code>, with settle, refund and slash evidence in <code>docs/oruva-stellar-intents.md</code>.</p>
   </section>
+
+  <section id="api-reference">
+    <h2>API Reference</h2>
+    <p>Base URL: <code>https://intents.oruva.com.ng/tester/v1</code>. Authentication: <code>x-api-key</code> header with your sandbox Master Key or a scoped sub-key. Machine-readable spec: <a href="/tester/v1/openapi.json">OpenAPI JSON</a>. Rate limit: 60 requests per minute per key. Submit endpoints require an idempotency key. Amounts are integer strings in the smallest unit. Users pay all fees including the 10% Oruva platform fee; ramp minimum $0.5, $5 on routes whose fixed costs require it.</p>
+    <h3>GET /tokens</h3>
+    <p>Retrieve supported assets and networks live from the engine. No key required. Returns assetId, symbol, chainId, decimals and reference price.</p>
+    <h3>POST /swap/quote</h3>
+    <p>Permission: intents:quote. Body: dry (boolean), swapType (EXACT_INPUT, EXACT_OUTPUT, FLEX_INPUT), originAsset, destinationAsset, amount (integer string), recipient, refundTo. Dry quotes return estimated output, minimum received, itemized fees and route. Committed quotes also return depositAddress, depositMemo and deadline. Errors: 400 with an error message for unsupported pairs, amounts below the ramp minimum, or amounts above the $1,000 sandbox cap.</p>
+    <pre>curl -X POST https://intents.oruva.com.ng/tester/v1/swap/quote \
+  -H "x-api-key: YOUR_SANDBOX_KEY" \
+  -H "content-type: application/json" \
+  -d '{"dry":true,"swapType":"EXACT_INPUT","originAsset":"stellar:USDC","destinationAsset":"solana:SOL","amount":"5000000","recipient":"DESTINATION","refundTo":"REFUND_DESTINATION"}'</pre>
+    <h3>POST /swap/deposit/submit</h3>
+    <p>Permission: intents:submit. Body: swapId, txHash. Returns the updated status. A deposit confirmation is not final settlement.</p>
+    <h3>GET /swap/status</h3>
+    <p>Permission: intents:status. Query: depositMemo or swapId. Returns PENDING_DEPOSIT, KNOWN_DEPOSIT_TX, PROCESSING, SUCCESS, INCOMPLETE_DEPOSIT, REFUNDED or FAILED.</p>
+    <h3>POST /intents/quote and POST /intents/submit</h3>
+    <p>Tester intent flow. Quote requires intents:quote; submit requires intents:submit and an idempotencyKey. Sandbox inputAmount is capped at 10. Fiat payout is rejected in the sandbox.</p>
+    <h3>POST /intents/:intentId/refund</h3>
+    <p>Permission: intents:refund. Requests the supported refund path for an owned intent.</p>
+    <h3>Limit orders</h3>
+    <p>POST /swap/orders creates an order; POST /swap/orders/:orderId/fund funds it; GET /swap/orders lists orders with states including OPEN, PARTIALLY_FILLED, FILLED, CANCELED and EXPIRED.</p>
+    <h3>Applications, keys, logs and usage</h3>
+    <p>Master-key endpoints: POST and GET /account/applications, POST and GET /account/keys, POST /account/keys/delete, GET /account/logs, GET /account/usage. Metrics are calculated from actual sandbox records.</p>
+  </section>
+  <section id="webhooks">
+    <h2>Webhooks</h2>
+    <p>Create endpoints in the Developer Console. Events: quote.created, quote.expired, intent.created, intent.accepted, deposit.detected, intent.processing, intent.completed, intent.failed, intent.refund_pending, intent.refunded. Each delivery carries a unique event ID in x-oruva-event-id and an HMAC SHA-256 signature in x-oruva-signature. Verify the signature with your signing secret before trusting an event, and use the event ID to ignore duplicate deliveries.</p>
+    <pre>const crypto = require('crypto');
+function verify(rawBody, signatureHeader, secret) {
+  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signatureHeader));
+}</pre>
+  </section>
+  <section id="sdks">
+    <h2>SDKs</h2>
+    <p>TypeScript SDK first, available in the Oruva Intents GitHub repository under <code>sdk/typescript</code>. Python, Go and Rust follow on the roadmap. Provider credentials stay in Oruva's backend; your application only ever holds your own Oruva sandbox key.</p>
+    <pre>import { OruvaIntents } from "@oruva/intents-sdk";
+
+const client = new OruvaIntents({
+  apiKey: process.env.ORUVA_INTENTS_SECRET_KEY,
+  environment: "sandbox"
+});
+
+const quote = await client.quotes.create({
+  sourceAsset: "stellar:USDC",
+  destinationAsset: "solana:SOL",
+  amount: "5000000",
+  mode: "EXACT_INPUT"
+});</pre>
+    <p>Python example:</p>
+    <pre>import os, requests
+r = requests.post(
+  "https://intents.oruva.com.ng/tester/v1/swap/quote",
+  headers={"x-api-key": os.environ["ORUVA_INTENTS_SECRET_KEY"]},
+  json={"dry": True, "swapType": "EXACT_INPUT",
+        "originAsset": "stellar:USDC", "destinationAsset": "solana:SOL",
+        "amount": "5000000", "recipient": "DESTINATION",
+        "refundTo": "REFUND_DESTINATION"})
+print(r.json())</pre>
+  </section>
+  <section id="changelog">
+    <h2>Changelog</h2>
+    <p>Nov 28, 2026: Developer portal with applications, API logs, usage analytics, signed webhooks, API Playground and OpenAPI spec. Chain registry expanded to 72 chains and 91 assets including Supra. Cloudflare Turnstile on registration and sign-in. Fee policy: users pay all fees plus the 10% Oruva platform fee. Ramp minimum $0.5 with $5 route minimums where fixed costs require it.</p>
+  </section>
 </main>
 <footer style="background:#dbe9fa;padding:16px 22px;color:#062a5e;font-weight:600;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:auto">
   <span>&copy; 2026 Oruva Intents &middot; intents.oruva.com.ng</span>

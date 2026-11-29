@@ -143,7 +143,15 @@
     <span class="brandpill">Stellar-native &middot; Nigerian-built</span>
     <span class="brandpill">Stellar Testnet Sandbox</span>
     <div class="navlinks">
-      <a href="docs.html">Docs</a>
+      <a href="/developers">Overview</a>
+      <a href="docs.html">Documentation</a>
+      <a href="docs.html#api-reference">API Reference</a>
+      <a href="/developers/playground">API Playground</a>
+      <a href="docs.html#sdks">SDKs</a>
+      <a href="docs.html#webhooks">Webhooks</a>
+      <a href="/status">Status</a>
+      <a href="docs.html#changelog">Changelog</a>
+      <a href="mailto:admin@oruva.com.ng">Support</a>
       <a href="#chains" id="chainsLink">Chains</a>
       <label class="hint" for="accessSelect" style="margin:0">Access</label>
       <select id="accessSelect" class="access-select" style="width:auto;padding:8px 10px;border-radius:10px;border:1px solid #b9c9de">
@@ -159,11 +167,12 @@
   <div id="homeView">
     <div class="hero-grid">
       <div class="hero-copy">
-        <h1>State your outcome. Solvers compete. Settle across 72 chains.</h1>
-        <p class="lede">Oruva Intents is Oruva's Stellar-native intent protocol at intents.oruva.com.ng, the public developer platform for cross-chain swaps, conversions, and payouts. Users state the desired outcome, solvers compete with quotes to deliver it, and settlement is verified securely on-chain.</p>
+        <p class="hint" style="font-weight:800;color:#0057d9;letter-spacing:.05em">ORUVA INTENTS DEVELOPERS</p>
+        <h1>Build with Oruva Intents. Connect to Possibilities.</h1>
+        <p class="lede">Integrate intent-based digital asset execution into your application using one developer platform: APIs, SDKs, webhooks, a sandbox and a full developer console. Your users state the outcome; Oruva Intents handles routing, quotes, execution tracking and refunds.</p>
         <div class="cta-row">
-          <a class="cta primary" href="#" data-view="register">Registration</a>
-          <a class="cta" href="#" data-view="signin">Sign in</a>
+          <a class="cta primary" href="#" data-view="register">Get API Access</a>
+          <a class="cta" href="docs.html">Read Documentation</a>
         </div>
         <label for="accessSelectHero" style="display:block;font-weight:650;margin:14px 0 5px">Choose how you use Oruva Intents</label>
         <select id="accessSelectHero" class="access-select" style="width:100%;max-width:340px;padding:11px 12px;border-radius:10px;border:1px solid #b9c9de">
@@ -172,47 +181,61 @@
           <option value="/wallet">Wallet user: send, receive and swap</option>
         </select>
         <div class="register-card">
-          <strong>Register your Business, Organization, or Platform</strong>
+          <strong>Start Building</strong>
           <div class="pill-row">
-            <span class="pill">Issues Master ID</span>
-            <span class="pill">Issues Master Key</span>
-            <span class="pill">Issues Master URL</span>
+            <span class="pill">API Platform</span>
+            <span class="pill">Sandbox</span>
+            <span class="pill">SDKs</span>
+            <span class="pill">Webhooks</span>
           </div>
-          <p class="hint">Testnet sandbox. No real funds move.</p>
+          <p class="hint">Registration issues your Master ID, Master Key and Master URL. Testnet sandbox. No real funds move.</p>
         </div>
       </div>
-      <div class="live-panel" aria-label="Example live intent request">
+      <div class="live-panel" aria-label="Integration example">
         <div class="live-card">
-          <h3>Live Intent Request</h3>
-          <span class="active-dot">Active</span>
-          <p><strong>Desired Outcome:</strong><br>Swap 1,000 USDT (Solana) to 1.5M NGN Payout to Bank (Stellar)</p>
-          <p class="hint">Example intent. Sandbox settlement is simulated on testnet.</p>
+          <h3>Integration example</h3>
+          <pre style="min-height:0">POST /tester/v1/swap/quote
+x-api-key: YOUR_SANDBOX_KEY
+
+{
+  "dry": true,
+  "swapType": "EXACT_INPUT",
+  "originAsset": "stellar:USDC",
+  "destinationAsset": "solana:SOL",
+  "amount": "5000000",
+  "recipient": "DESTINATION",
+  "refundTo": "REFUND_DESTINATION"
+}</pre>
+          <p class="hint">Sandbox quote. Amounts are integer strings in the smallest unit. Production access is approved separately.</p>
         </div>
         <div class="live-card">
-          <h3>Competing Solvers: 6 <span class="best-badge">Best Quote</span></h3>
-          <div class="solver-row"><span><strong>Solver A</strong></span><span>1,499,120 NGN &middot; 28s &middot; 0.12% fee</span></div>
-          <div class="solver-row"><span><strong>Solver B</strong></span><span>1,497,800 NGN &middot; 43s &middot; 0.10% fee</span></div>
-          <div class="solver-row"><span><strong>Solver C</strong></span><span>1,500,400 NGN &middot; 22s &middot; 0.15% fee</span></div>
-          <p class="verified-line">Settlement verified on Stellar &middot; Funds released via 1Click</p>
+          <h3>Integration workflow</h3>
+          <p>1. Create a developer account<br>2. Create an application<br>3. Obtain sandbox credentials<br>4. Create a test intent<br>5. Receive and accept a quote<br>6. Test execution and status updates<br>7. Request production access</p>
         </div>
       </div>
     </div>
-    <h2 class="section-title">Built for developers &amp; businesses</h2>
-    <p class="section-sub">Integrate intents into your product in 1Click</p>
+    <h2 class="section-title">Product capabilities</h2>
+    <p class="section-sub">One API surface for intent-based execution</p>
+    <div class="feature-grid">
+      <div class="feature-card"><h3>Intent API</h3><p>Create and manage intent requests with idempotency keys and spend limits.</p></div>
+      <div class="feature-card"><h3>Quote API</h3><p>Request executable quotes with itemized fees, minimum output and expiry.</p></div>
+      <div class="feature-card"><h3>Execution API</h3><p>Initiate supported transactions through deposit instructions and signed intents.</p></div>
+      <div class="feature-card"><h3>Status API</h3><p>Monitor execution and settlement step by step, never on deposit alone.</p></div>
+      <div class="feature-card"><h3>Asset and Network APIs</h3><p>Retrieve supported assets and networks live from the engine: 72 chains, 91 catalog assets.</p></div>
+      <div class="feature-card"><h3>Refund API</h3><p>Access supported refund workflows with the refund destination shown before commitment.</p></div>
+      <div class="feature-card"><h3>Webhooks</h3><p>Receive signed transaction lifecycle events with delivery history and retries.</p></div>
+      <div class="feature-card"><h3>API Playground</h3><p>Test endpoints in the console with your sandbox key, generated code and response timing.</p></div>
+      <div class="feature-card"><h3>SDKs</h3><p>TypeScript SDK first, with Python, Go and Rust on the roadmap. Provider credentials stay in Oruva's backend, never in your app.</p></div>
+    </div>
+    <h2 class="section-title" id="chains">Supported chains</h2>
+    <p class="section-sub">Major Layer 1 and Layer 2 networks, retrieved live by the Asset API</p>
     <div class="chain-pills">
-      <span class="chain-pill">Stellar</span>
-      <span class="chain-pill">EVM Chains</span>
-      <span class="chain-pill">Bitcoin</span>
-      <span class="chain-pill">Solana</span>
-      <span class="chain-pill">NEAR</span>
-      <span class="chain-pill">XRP</span>
-      <span class="chain-pill">TRON</span>
-      <span class="chain-pill">TON</span>
+      <span class="chain-pill">Stellar</span><span class="chain-pill">EVM Chains</span><span class="chain-pill">Bitcoin</span><span class="chain-pill">Solana</span><span class="chain-pill">NEAR</span><span class="chain-pill">XRP</span><span class="chain-pill">TRON</span><span class="chain-pill">TON</span><span class="chain-pill">Supra</span><span class="chain-pill">Aptos</span><span class="pill">+ 62 more</span>
     </div>
     <div class="feature-grid">
-      <div class="feature-card"><h3>Cross-chain Swaps</h3><p>Swap assets seamlessly across Stellar, EVM, Bitcoin, Solana, NEAR, XRP, TRON, TON, Supra and more</p></div>
-      <div class="feature-card"><h3>1Click Settlement</h3><p>Solvers compete for the best quote; settlement is verified and finalized automatically</p></div>
-      <div class="feature-card"><h3>Secure &amp; Auditable</h3><p>Master ID, Master Key, and Master URL issued per org. Full logs, verifiable settlement on-chain</p></div>
+      <div class="feature-card"><h3>Developer levels</h3><p>Level 1 Explorer: sandbox access by default. Level 2 Verified Developer and Level 3 Production Partner require review. An approved key is not a regulatory licence.</p></div>
+      <div class="feature-card"><h3>Security</h3><p>Scoped expiring keys, hash-only secret storage, signed webhooks, rate limits and audit logs. Secret keys are shown once at creation.</p></div>
+      <div class="feature-card"><h3>Honest sandbox</h3><p>Sandbox execution is an Oruva-controlled testnet simulation. Simulated transactions are never advertised as real provider execution, and sandbox activity is never charged.</p></div>
     </div>
   </div>
 
@@ -336,6 +359,111 @@
     <div class="actions">
       <button type="button" id="clearKey" class="secondary">Clear Master Key</button>
       <button type="button" id="signOutButton" class="secondary">Sign out</button>
+    </div>
+  </section>
+
+  <section class="platform-section" aria-labelledby="consoleHeading">
+    <h2 id="consoleHeading">Developer Console</h2>
+    <p>Environment: <strong>Sandbox</strong> (testnet simulation). Production is restricted until approval. Metrics below come from your actual sandbox records.</p>
+    <div class="pill-row" style="margin:10px 0">
+      <button type="button" class="secondary" data-console="overview">Overview</button>
+      <button type="button" class="secondary" data-console="applications">Applications</button>
+      <button type="button" class="secondary" data-console="playground">API Playground</button>
+      <button type="button" class="secondary" data-console="webhooks">Webhooks</button>
+      <button type="button" class="secondary" data-console="logs">API Logs</button>
+      <button type="button" class="secondary" data-console="usage">Usage &amp; Analytics</button>
+      <button type="button" class="secondary" data-console="networks">Networks &amp; Assets</button>
+      <button type="button" class="secondary" data-console="security">Security</button>
+      <button type="button" class="secondary" data-console="team">Team &amp; Access</button>
+      <button type="button" class="secondary" data-console="settings">Settings</button>
+    </div>
+    <div id="console-overview">
+      <div class="feature-grid" id="metricsGrid"><p class="hint">Loading metrics...</p></div>
+    </div>
+    <div id="console-applications" style="display:none">
+      <h3>Applications</h3>
+      <div class="grid">
+        <div><label for="appName">Application name</label><input id="appName" type="text" placeholder="e.g. My Wallet App"></div>
+        <div><label for="appCategory">Category</label><select id="appCategory"><option>wallet</option><option>exchange</option><option>payment</option><option>merchant</option><option>fintech</option><option>trading</option><option>other</option></select></div>
+        <div><label for="appWebsite">Website URL</label><input id="appWebsite" type="url" placeholder="https://example.com"></div>
+        <div><label for="appContact">Contact email</label><input id="appContact" type="email" placeholder="dev@example.com"></div>
+        <div><label for="appUseCase">Intended use case</label><input id="appUseCase" type="text" placeholder="e.g. Cross-chain swap in our wallet"></div>
+        <div><label for="appVolume">Expected transaction volume</label><input id="appVolume" type="text" placeholder="e.g. 1000 per month"></div>
+      </div>
+      <div class="actions"><button type="button" id="createAppButton">Create Application</button></div>
+      <div id="applicationsList" style="margin-top:12px"></div>
+    </div>
+    <div id="console-playground" style="display:none">
+      <h3>API Playground</h3>
+      <p class="hint">Sandbox only. Requests use your Master Key from this session and never trigger real transactions.</p>
+      <div class="grid">
+        <div><label for="pgEndpoint">Endpoint</label>
+          <select id="pgEndpoint">
+            <option value="GET /v1/tokens">GET /v1/tokens</option>
+            <option value="GET /v1/health">GET /v1/health</option>
+            <option value="POST /v1/swap/quote">POST /v1/swap/quote</option>
+            <option value="POST /v1/intents/quote">POST /v1/intents/quote</option>
+            <option value="GET /v1/account/usage">GET /v1/account/usage</option>
+            <option value="GET /v1/account/applications">GET /v1/account/applications</option>
+          </select>
+        </div>
+      </div>
+      <label for="pgBody">Request body (JSON)</label>
+      <textarea id="pgBody" rows="8" style="width:100%;padding:12px;border:1px solid #b9c9de;border-radius:12px;font-family:monospace">{"dry":true,"swapType":"EXACT_INPUT","originAsset":"stellar:USDC","destinationAsset":"solana:SOL","amount":"5000000","recipient":"DESTINATION","refundTo":"REFUND_DESTINATION"}</textarea>
+      <div class="actions"><button type="button" id="pgSendButton">Send request</button><button type="button" id="pgResetButton" class="secondary">Reset</button></div>
+      <p class="hint" id="pgTiming"></p>
+      <h4>Response</h4>
+      <pre id="pgResponse">{}</pre>
+      <h4>Generated code</h4>
+      <pre id="pgCode"></pre>
+    </div>
+    <div id="console-webhooks" style="display:none">
+      <h3>Webhooks</h3>
+      <p class="hint">Deliveries are signed with HMAC SHA-256 in the x-oruva-signature header and carry a unique event ID. Verify the signature before trusting an event.</p>
+      <div class="grid">
+        <div><label for="whUrl">Endpoint URL</label><input id="whUrl" type="url" placeholder="https://example.com/webhooks/oruva"></div>
+        <div><label for="whEvents">Events (comma separated)</label><input id="whEvents" type="text" value="intent.created,intent.completed,intent.refunded,deposit.detected"></div>
+      </div>
+      <div class="actions"><button type="button" id="createWebhookButton">Add endpoint</button></div>
+      <div id="webhooksList" style="margin-top:12px"></div>
+      <h4>Delivery history</h4>
+      <div id="webhookDeliveries"></div>
+    </div>
+    <div id="console-logs" style="display:none">
+      <h3>API Logs</h3>
+      <p class="hint">Credentials and sensitive data are never recorded in logs.</p>
+      <div id="logsList"></div>
+    </div>
+    <div id="console-usage" style="display:none">
+      <h3>Usage &amp; Analytics</h3>
+      <div id="usageDetail"></div>
+      <p class="hint">Billing: sandbox usage is never charged. Production plans, quotas and invoices apply only after production approval; API request charges stay separate from transaction execution fees.</p>
+    </div>
+    <div id="console-networks" style="display:none">
+      <h3>Networks &amp; Assets</h3>
+      <div id="consoleNetworks"></div>
+    </div>
+    <div id="console-security" style="display:none">
+      <h3>Security</h3>
+      <p>Permissions are granted per key: assets and networks read, quotes create, intents create and read, transactions read, refunds read and request, webhooks manage. Sandbox keys carry the tester scopes intents:quote, intents:submit, intents:status and intents:refund. Secret keys are shown once, stored hashed, and must never be embedded in frontend code or public repositories.</p>
+      <h4>Production access</h4>
+      <p class="hint">Level 1 Explorer is active. Level 2 Verified Developer and Level 3 Production Partner require verification and review.</p>
+      <div class="grid">
+        <div><label for="prodJurisdiction">Jurisdiction</label><input id="prodJurisdiction" type="text" placeholder="e.g. Nigeria"></div>
+        <div><label for="prodModel">Business model</label><input id="prodModel" type="text" placeholder="e.g. Wallet with swap feature"></div>
+      </div>
+      <div class="actions"><button type="button" id="prodAccessButton">Request production access</button></div>
+      <p class="hint" id="prodAccessStatus"></p>
+    </div>
+    <div id="console-team" style="display:none">
+      <h3>Team &amp; Access</h3>
+      <p>Developer level: <strong>Level 1 Explorer</strong>. Account owner holds the Master Key. Scoped sub-keys below delegate limited access to applications and teammates without exposing the Master Key.</p>
+    </div>
+    <div id="console-settings" style="display:none">
+      <h3>Settings</h3>
+      <p class="hint">Reset clears your sandbox intents and records. It never affects production, which is not active for this account.</p>
+      <div class="actions"><button type="button" id="resetSandboxButton" class="secondary">Reset sandbox</button></div>
+      <p class="hint">Support: <a href="mailto:admin@oruva.com.ng">admin@oruva.com.ng</a> &middot; <a href="/status">API status</a></p>
     </div>
   </section>
 
@@ -885,6 +1013,118 @@
       });
     });
   });
+
+  function consoleCall(path, options) {
+    options = options || {};
+    return fetch(masterUrl() + path, {
+      method: options.method || 'GET',
+      headers: { 'content-type': 'application/json', 'x-api-key': apiKey() },
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined
+    }).then(function (r) { return r.json().then(function (data) { if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status)); return data; }); });
+  }
+  function loadConsole() {
+    consoleCall('/v1/account/usage').then(function (u) {
+      var cards = [
+        ['Total API requests', u.totalRequests], ['Successful requests', u.successfulRequests],
+        ['Failed requests', u.failedRequests], ['Active applications', u.activeApplications],
+        ['Active API keys', u.activeApiKeys], ['Intent executions', u.intentExecutions],
+        ['Webhook delivery success', u.webhookDeliverySuccessRate === null ? 'No deliveries yet' : Math.round(u.webhookDeliverySuccessRate * 100) + '%'],
+        ['Average latency', u.averageLatencyMs === null ? 'No requests yet' : u.averageLatencyMs + ' ms'],
+        ['Environment', 'Sandbox'], ['Developer level', u.developerLevel]
+      ];
+      document.getElementById('metricsGrid').innerHTML = cards.map(function (c) { return '<div class="feature-card"><h3>' + c[1] + '</h3><p>' + c[0] + '</p></div>'; }).join('');
+      document.getElementById('usageDetail').innerHTML = '<p>Requests: ' + u.totalRequests + ' (' + u.successfulRequests + ' successful, ' + u.failedRequests + ' failed). Intent executions: ' + u.intentExecutions + '. Webhook deliveries: ' + u.webhookDeliveries + '. Production access: ' + u.productionAccess + '.</p>';
+    }).catch(function () {});
+    consoleCall('/v1/account/applications').then(function (data) {
+      document.getElementById('applicationsList').innerHTML = data.applications.length ? data.applications.map(function (a) {
+        return '<div class="solver-row"><span><strong>' + a.name + '</strong> (' + a.category + ')<br><span class="hint">' + a.applicationId + ' &middot; Sandbox active &middot; Production restricted</span></span></div>';
+      }).join('') : '<p class="hint">No applications yet. Create your first application above.</p>';
+    }).catch(function () {});
+    consoleCall('/v1/account/webhooks').then(function (data) {
+      document.getElementById('webhooksList').innerHTML = data.webhooks.length ? data.webhooks.map(function (h) {
+        return '<div class="solver-row"><span><strong>' + h.url + '</strong><br><span class="hint">' + h.events.join(', ') + (h.disabled ? ' &middot; disabled' : '') + '</span></span><span><button type="button" class="secondary" data-wh-test="' + h.webhookId + '">Send test event</button></span></div>';
+      }).join('') : '<p class="hint">No webhook endpoints yet.</p>';
+      document.querySelectorAll('[data-wh-test]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          consoleCall('/v1/account/webhooks/' + b.getAttribute('data-wh-test') + '/test', { method: 'POST', body: {} }).then(function (r) {
+            show('Webhook test sent.', r); loadConsole();
+          }).catch(function (e) { show('Webhook test failed.', { error: e.message }); });
+        });
+      });
+    }).catch(function () {});
+    consoleCall('/v1/account/webhooks/deliveries').then(function (data) {
+      document.getElementById('webhookDeliveries').innerHTML = data.deliveries.length ? data.deliveries.slice(0, 10).map(function (d) {
+        return '<div class="solver-row"><span>' + d.type + ' &middot; ' + d.at + '</span><span>' + d.status + (d.httpStatus ? ' (HTTP ' + d.httpStatus + ')' : '') + '</span></div>';
+      }).join('') : '<p class="hint">No deliveries yet.</p>';
+    }).catch(function () {});
+    consoleCall('/v1/account/logs').then(function (data) {
+      document.getElementById('logsList').innerHTML = data.logs.length ? data.logs.slice(0, 20).map(function (l) {
+        return '<div class="solver-row"><span>' + l.endpoint + '<br><span class="hint">' + l.at + ' &middot; ' + l.requestId + '</span></span><span>HTTP ' + l.httpStatus + ' &middot; ' + l.durationMs + ' ms</span></div>';
+      }).join('') : '<p class="hint">No API requests logged yet.</p>';
+    }).catch(function () {});
+    fetch(masterUrl() + '/v1/tokens').then(function (r) { return r.json(); }).then(function (data) {
+      var counts = {};
+      (data.tokens || []).forEach(function (t) { counts[t.chainId] = (counts[t.chainId] || 0) + 1; });
+      document.getElementById('consoleNetworks').innerHTML = Object.keys(counts).sort().map(function (c) {
+        return '<div class="solver-row"><span><strong>' + c + '</strong></span><span>' + counts[c] + ' assets</span></div>';
+      }).join('');
+    }).catch(function () {});
+  }
+  document.querySelectorAll('[data-console]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      ['overview', 'applications', 'playground', 'webhooks', 'logs', 'usage', 'networks', 'security', 'team', 'settings'].forEach(function (name) {
+        document.getElementById('console-' + name).style.display = name === b.getAttribute('data-console') ? 'block' : 'none';
+      });
+    });
+  });
+  document.getElementById('createAppButton').addEventListener('click', function () {
+    consoleCall('/v1/account/applications', { method: 'POST', body: {
+      name: field('appName'), category: field('appCategory'), websiteUrl: field('appWebsite'),
+      contactEmail: field('appContact'), useCase: field('appUseCase'), expectedVolume: field('appVolume'),
+      permissions: ['assets:read', 'networks:read', 'quotes:create', 'intents:create', 'intents:read', 'transactions:read']
+    } }).then(function (app) { show('Application created.', app); loadConsole(); })
+      .catch(function (e) { show('Application failed.', { error: e.message }); });
+  });
+  document.getElementById('createWebhookButton').addEventListener('click', function () {
+    consoleCall('/v1/account/webhooks', { method: 'POST', body: {
+      url: field('whUrl'),
+      events: field('whEvents').split(',').map(function (e) { return e.trim(); }).filter(Boolean)
+    } }).then(function (r) { show('Webhook endpoint created. Store the signing secret now; it is shown once.', r); loadConsole(); })
+      .catch(function (e) { show('Webhook failed.', { error: e.message }); });
+  });
+  document.getElementById('prodAccessButton').addEventListener('click', function () {
+    consoleCall('/v1/account/production-access', { method: 'POST', body: { jurisdiction: field('prodJurisdiction'), businessModel: field('prodModel') } })
+      .then(function (r) { document.getElementById('prodAccessStatus').textContent = 'Production access: ' + r.status + '. ' + r.note; loadConsole(); })
+      .catch(function (e) { document.getElementById('prodAccessStatus').textContent = 'Request failed: ' + e.message; });
+  });
+  document.getElementById('resetSandboxButton').addEventListener('click', function () {
+    consoleCall('/v1/reset', { method: 'POST', body: {} }).then(function (r) { show('Sandbox reset.', r); loadConsole(); })
+      .catch(function (e) { show('Reset failed.', { error: e.message }); });
+  });
+  document.getElementById('pgSendButton').addEventListener('click', function () {
+    var parts = field('pgEndpoint').split(' ');
+    var method = parts[0]; var path = parts[1];
+    var body;
+    try { body = method === 'POST' ? JSON.parse(document.getElementById('pgBody').value || '{}') : undefined; }
+    catch (e) { document.getElementById('pgResponse').textContent = 'Invalid JSON: ' + e.message; return; }
+    var started = Date.now();
+    consoleCall(path, { method: method, body: body }).then(function (data) {
+      document.getElementById('pgTiming').textContent = 'HTTP 200 in ' + (Date.now() - started) + ' ms (sandbox).';
+      document.getElementById('pgResponse').textContent = JSON.stringify(data, null, 2);
+      document.getElementById('pgCode').textContent = 'curl -X ' + method + ' https://intents.oruva.com.ng/tester' + path + ' \\\n  -H "x-api-key: YOUR_SANDBOX_KEY" \\\n  -H "content-type: application/json"' + (body ? ' \\\n  -d \'' + JSON.stringify(body) + '\'' : '');
+      loadConsole();
+    }).catch(function (e) {
+      document.getElementById('pgTiming').textContent = 'Failed in ' + (Date.now() - started) + ' ms.';
+      document.getElementById('pgResponse').textContent = JSON.stringify({ error: e.message }, null, 2);
+    });
+  });
+  document.getElementById('pgResetButton').addEventListener('click', function () {
+    document.getElementById('pgResponse').textContent = '{}';
+    document.getElementById('pgCode').textContent = '';
+    document.getElementById('pgTiming').textContent = '';
+  });
+  var origUnlock = unlock;
+  unlock = function (session, message, remember) { origUnlock(session, message, remember); loadConsole(); };
 
   document.getElementById('deadline').value = new Date(Date.now() + 86400000).toISOString();
   document.getElementById('idempotencyKey').value =
