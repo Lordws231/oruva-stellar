@@ -1103,6 +1103,23 @@
     }).catch(function () {});
   }
   document.querySelectorAll('[data-view="profile"]').forEach(function (b) { b.addEventListener('click', loadAuthMethods); });
+  el('aiAskButton').addEventListener('click', function () {
+    api('/ai/intent', 'POST', { prompt: el('aiPrompt').value.trim() }).then(function (r) {
+      var q = r.quote || {};
+      el('aiResult').innerHTML = '<div class="asset-row"><span>AI understood</span><span>' + r.parsed.amount + ' ' + r.parsed.fromAssetId + ' to ' + r.parsed.toAssetId + '</span></div>'
+        + '<div class="asset-row"><span>You receive (estimate)</span><span>' + (q.amountOut || '') + '</span></div>'
+        + '<p class="sub">' + r.safety + '</p>'
+        + '<button type="button" id="aiOpenSwap" class="wide secondary">Open in Swap to review and confirm</button>';
+      el('aiOpenSwap').addEventListener('click', function () {
+        el('swapFrom').value = r.parsed.fromAssetId;
+        el('swapTo').value = r.parsed.toAssetId;
+        el('swapAmount').value = r.parsed.amount;
+        if (r.parsed.recipient) el('swapRecipient').value = r.parsed.recipient;
+        showView('swap');
+        updateSwapPanels();
+      });
+    }).catch(function (e) { el('aiStatus').textContent = 'AI could not prepare that quote: ' + e.message; });
+  });
   el('totpSetupButton').addEventListener('click', function () {
     api('/account/auth/totp/setup', 'POST', {}).then(function (r) {
       el('totpSetupInfo').innerHTML = 'Add this secret to your authenticator app: <strong>' + r.totpSecret + '</strong>';

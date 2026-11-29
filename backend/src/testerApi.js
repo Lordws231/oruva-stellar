@@ -88,6 +88,7 @@ export const TESTER_API_ROUTES = Object.freeze([
   'POST /tester/v1/account/auth/totp/setup',
   'POST /tester/v1/account/auth/totp/verify',
   'POST /tester/v1/account/auth/email/link',
+  'POST /tester/v1/ai/intent',
 ]);
 
 const TESTER_SCOPES = Object.freeze([
@@ -891,6 +892,71 @@ export function createTesterApi({
       account.passkeys.push(credential);
       accountsByCredential.set(credential.credentialId, account.masterId);
       return { ok: true, passkeys: authMethodsOf(account).passkeys };
+    },
+
+    async aiIntent({ headers, body = {} } = {}) {
+      const verified = authorize(headers, 'intents:quote');
+      const prompt = String(body.prompt ?? '').trim();
+      if (!prompt) throw new Error('prompt is required');
+      const catalog = swapApi.tokens().tokens;
+      const bySymbol = new Map();
+      for (const token of catalog) {
+        if (!bySymbol.has(token.symbol)) bySymbol.set(token.symbol, []);
+        bySymbol.get(token.symbol).push(token);
+      }
+      const upper = prompt.toUpperCase();
+      const symbols = [...bySymbol.keys()].sort((a, b) => b.length - a.length);
+      const found = [];
+      for (const symbol of symbols) {
+        const match = new RegExp(`\\b${symbol}\\b`).exec(upper);
+        if (match) found.push({ symbol, index: match.index });
+      }
+      found.sort((a, b) => a.index - b.index);
+      if (found.length < 2) throw new Error('AI could not find two assets in the request. Example: Swap 5 USDC to XLM');
+      const amountMatch = prompt.match(/(\d+(?:\.\d+)?)/);
+      if (!amountMatch) throw new Error('AI could not find an amount in the request. Example: Swap 5 USDC to XLM');
+      const amountWhole = amountMatch[1];
+      const chainHint = (text) => {
+        const lower = text.toLowerCase();
+        const chains = [...new Set(catalog.map((t) => t.chainId))];
+        return chains.find((c) => lower.includes(c.replaceAll('-', ' ')) || lower.includes(c)) ?? null;
+      };
+      const pick = (symbol, preferChain) => {
+        const options = bySymbol.get(symbol);
+        return options.find((t) => t.chainId === preferChain) ?? options.find((t) => t.chainId === 'stellar') ?? options[0];
+      };
+      const fromToken = pick(found[0].symbol, chainHint(prompt.slice(0, found[0].index + found[0].symbol.length)));
+      const toToken = pick(found[1].symbol, chainHint(prompt.slice(found[1].index)));
+      const decimals = fromToken.decimals ?? 7;
+      const [whole, frac = ''] = amountWhole.split('.');
+      const amountMinor = `${whole}${frac.padEnd(decimals, '0').slice(0, decimals)}`.replace(/^0+(?=\d)/, '');
+      const recipientMatch = prompt.match(/\b(G[A-Z2-7]{55}|0x[a-fA-F0-9]{40})\b/);
+      const quote = await swapApi.quote({
+        ownerId: verified.masterId,
+        body: {
+          dry: true,
+          swapType: 'EXACT_INPUT',
+          originAsset: fromToken.assetId,
+          destinationAsset: toToken.assetId,
+          amount: amountMinor,
+          recipient: recipientMatch ? recipientMatch[1] : 'sandbox-recipient',
+          refundTo: 'sandbox-refund',
+        },
+      });
+      return {
+        ok: true,
+        assistant: 'Oruva AI (sandbox parser)',
+        parsed: {
+          action: /send|transfer|pay/i.test(prompt) ? 'send' : 'swap',
+          amount: amountWhole,
+          fromAssetId: fromToken.assetId,
+          toAssetId: toToken.assetId,
+          recipient: recipientMatch ? recipientMatch[1] : null,
+        },
+        quote,
+        requiresConfirmation: true,
+        safety: 'AI only prepares a quote. Nothing executes until you review and confirm in the swap flow. Sandbox testnet only, no live money.',
+      };
     },
 
     tokens() {

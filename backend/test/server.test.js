@@ -170,6 +170,15 @@ test('tester server runs the full sandbox flow over HTTP', async () => {
     assert.ok(walletAccount.sessionToken);
     assert.equal(walletAccount.authMethods.wallets.length, 1);
 
+    const aiResult = await fetch(`${base}/tester/v1/ai/intent`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-session-token': emailSignIn.sessionToken },
+      body: JSON.stringify({ prompt: 'Swap 5 USDC to XLM' }),
+    }).then((r) => r.json());
+    assert.equal(aiResult.requiresConfirmation, true);
+    assert.equal(aiResult.parsed.fromAssetId.startsWith('stellar:USDC'), true);
+    assert.equal(aiResult.parsed.toAssetId, 'stellar:XLM');
+
     const quote = await fetch(`${base}/tester/v1/intents/quote`, {
       method: 'POST',
       headers,

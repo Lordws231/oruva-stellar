@@ -123,6 +123,7 @@ export function createTesterHttpServer({
         '/account/auth/email/link': { post: op('Link email and password to the account') },
         '/account/auth/wallet/link': { post: op('Link a wallet to the account') },
         '/account/auth/passkey/link': { post: op('Link a passkey to the account') },
+        '/ai/intent': { post: op('AI assistant: turn a natural language request into a prepared quote. Execution always requires user confirmation') },
       },
     };
   }
@@ -354,6 +355,10 @@ export function createTesterHttpServer({
       }
       if (method === 'POST' && path === '/tester/v1/account/auth/passkey/link') {
         sendJson(response, 200, api.linkPasskey({ headers: request.headers, body: await readJsonBody(request), host: String(request.headers.host ?? '').split(':')[0] }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/intent') {
+        sendJson(response, 200, await api.aiIntent({ headers: request.headers, body: await readJsonBody(request) }));
         return;
       }
       if (method === 'POST' && path === '/tester/v1/keys') {
