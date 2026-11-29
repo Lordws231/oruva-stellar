@@ -155,6 +155,7 @@ export function createTesterApi({
   const accountsByWallet = new Map();
   const accountsByCredential = new Map();
   const aiAuditLog = [];
+  const DAVID_INTRODUCTION = 'Hello, I am David, your Oruva Intents AI assistant. I can help you prepare swaps, explain fees and transaction statuses, and guide you when something needs recovery. I prepare and explain; nothing executes until you review and confirm. Ask me anytime from Ask David.';
   const aiConversations = new Map();
   const aiSafetyEvents = [];
 
@@ -248,7 +249,7 @@ export function createTesterApi({
     return { account, rawKey };
   }
 
-  function authResult(account, rawKey) {
+  function authResult(account, rawKey, registered = false) {
     return {
       ok: true,
       ...publicAccount(account),
@@ -451,6 +452,7 @@ export function createTesterApi({
       return {
         ...publicAccount(account),
         masterKey: rawKey,
+        davidIntroduction: DAVID_INTRODUCTION,
         sessionToken: issueSession(account.masterId),
         limits: {
           network: TESTER_NETWORK,
@@ -797,7 +799,7 @@ export function createTesterApi({
       account.passwordHash = pending.passwordHash;
       account.totpSecret = pending.totpSecret;
       account.totpEnabled = true;
-      return authResult(account, rawKey);
+      return authResult(account, rawKey, true);
     },
 
     emailSignIn({ body = {} } = {}) {
@@ -837,7 +839,7 @@ export function createTesterApi({
       const { account, rawKey } = createAccountRecord({ name, email: null });
       account.wallets.push({ chain: challenge.chain, address: challenge.address });
       accountsByWallet.set(walletKey, account.masterId);
-      return authResult(account, rawKey);
+      return authResult(account, rawKey, true);
     },
 
     passkeyRegisterOptions({ body = {} } = {}) {
@@ -864,7 +866,7 @@ export function createTesterApi({
       const { account, rawKey } = createAccountRecord({ name: requireLabel(pending.name ?? 'Passkey user'), email });
       account.passkeys.push(credential);
       accountsByCredential.set(credential.credentialId, account.masterId);
-      return authResult(account, rawKey);
+      return authResult(account, rawKey, true);
     },
 
     passkeyOptions({ body = {} } = {}) {

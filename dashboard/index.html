@@ -1242,7 +1242,10 @@ x-api-key: YOUR_SANDBOX_KEY
   });
   document.getElementById('emailVerifyButton').addEventListener('click', function () {
     devAuthCall('/v1/auth/email/verify-totp', { pendingId: devEmailPendingId, code: field('regTotpCode') })
-      .then(function (account) { finishDevAuth(account, 'Registered with Email and Password. Save your Master Key now; it is shown once.'); })
+      .then(function (account) {
+        finishDevAuth(account, 'Registered with Email and Password. Save your Master Key now; it is shown once.');
+        if (account.davidIntroduction) document.getElementById('registerReceive').insertAdjacentHTML('beforeend', '<p>' + account.davidIntroduction + '</p>');
+      })
       .catch(function (e) { document.getElementById('devAuthStatus').textContent = 'Verification failed: ' + e.message; });
   });
   document.getElementById('emailSignInButton').addEventListener('click', function () {

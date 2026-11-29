@@ -1046,7 +1046,13 @@
     }).catch(function (e) { el('emailAuthStatus').textContent = 'Sign up failed: ' + e.message; });
   });
   el('emailVerifyButton').addEventListener('click', function () {
-    api('/auth/email/verify-totp', 'POST', { pendingId: emailPendingId, code: el('emailAuthCode').value.trim() }).then(finishAuth)
+    api('/auth/email/verify-totp', 'POST', { pendingId: emailPendingId, code: el('emailAuthCode').value.trim() }).then(function (r) {
+      finishAuth(r);
+      if (r.davidIntroduction) {
+        el('aiResult').innerHTML = '<p class="sub">' + r.davidIntroduction + '</p>';
+        el('aiStatus').textContent = 'David is ready in Ask David on this page.';
+      }
+    })
       .catch(function (e) { el('emailAuthStatus').textContent = 'Verification failed: ' + e.message; });
   });
   el('emailSignInButton').addEventListener('click', function () {
