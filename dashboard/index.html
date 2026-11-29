@@ -462,7 +462,7 @@ x-api-key: YOUR_SANDBOX_KEY
       </div>
       <label for="pgBody">Request body (JSON)</label>
       <textarea id="pgBody" rows="8" style="width:100%;padding:12px;border:1px solid #b9c9de;border-radius:12px;font-family:monospace">{"dry":true,"swapType":"EXACT_INPUT","originAsset":"stellar:USDC","destinationAsset":"solana:SOL","amount":"5000000","recipient":"DESTINATION","refundTo":"REFUND_DESTINATION"}</textarea>
-      <div class="actions"><button type="button" id="pgSendButton">Send request</button><button type="button" id="pgResetButton" class="secondary">Reset</button><button type="button" id="playgroundAiButton" class="secondary">Ask Oruva AI about this request</button></div>
+      <div class="actions"><button type="button" id="pgSendButton">Send request</button><button type="button" id="pgResetButton" class="secondary">Reset</button><button type="button" id="playgroundAiButton" class="secondary">Ask David about this request</button></div>
       <div id="playgroundAiResult"></div>
       <p class="hint" id="pgTiming"></p>
       <h4>Response</h4>
@@ -471,7 +471,7 @@ x-api-key: YOUR_SANDBOX_KEY
       <pre id="pgCode"></pre>
     </div>
     <div id="console-copilot" style="display:none">
-      <h3>AI Developer Copilot</h3>
+      <h3>David, AI Developer Copilot</h3>
       <p class="hint">Documentation answers, code examples, playground validation and error diagnosis from the actual Oruva API contract. AI guidance is advisory; the API server performs authoritative validation.</p>
       <label for="copilotMessage">Ask the Copilot</label>
       <input id="copilotMessage" type="text" placeholder="Generate a TypeScript integration for USDC to SOL">
@@ -500,7 +500,7 @@ x-api-key: YOUR_SANDBOX_KEY
       <div id="aiAuditResult"><p class="hint">AI audit loads with the console.</p></div>
     </div>
     <div id="console-aiadmin" style="display:none">
-      <h3>AI Administration Centre</h3>
+      <h3>David AI Administration Centre</h3>
       <p class="hint">Account-scoped sandbox metrics calculated from actual records. External model routing is a roadmap phase; no provider is claimed operational.</p>
       <div id="aiAdminOverview"><p class="hint">Loading AI overview...</p></div>
       <h4>Knowledge Base</h4>

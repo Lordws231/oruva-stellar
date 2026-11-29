@@ -239,8 +239,8 @@
       </div>
       <div class="grid2">
         <div class="card">
-          <h2>Ask Oruva AI</h2>
-          <p class="sub">Your personal transaction assistant. Describe a swap, ask about fees, refunds or statuses. AI prepares and explains; nothing executes until you confirm.</p>
+          <h2>Ask David</h2>
+          <p class="sub">David, your personal transaction assistant. Describe a swap, ask about fees, refunds or statuses. AI prepares and explains; nothing executes until you confirm.</p>
           <label for="aiPrompt">Your request</label>
           <input id="aiPrompt" type="text" placeholder="Swap 5 USDC to XLM">
           <div>
@@ -248,7 +248,7 @@
             <button type="button" class="secondary" data-ai-prompt="Explain network fees">Explain fees</button>
             <button type="button" class="secondary" data-ai-prompt="Help me understand a refund">Refunds</button>
           </div>
-          <button type="button" id="aiAskButton" class="wide">Ask Oruva AI</button>
+          <button type="button" id="aiAskButton" class="wide">Ask David</button>
           <button type="button" id="aiVoiceButton" class="wide secondary">Voice input</button>
           <div id="aiResult"></div>
           <p class="status" id="aiStatus"></p>
@@ -545,7 +545,7 @@
     var list = activityList();
     var html = list.length ? list.map(function (a) {
       return '<div class="asset-row"><span><strong>' + a.title + '</strong><br><span class="muted">' + (a.detail || '') + '</span></span><span class="pill">' + a.status + '</span></div>'
-        + (a.memo ? '<button type="button" class="secondary" data-explain="' + a.memo + '">Explain with AI</button><p class="sub" id="explain-' + a.memo + '"></p>' : '');
+        + (a.memo ? '<button type="button" class="secondary" data-explain="' + a.memo + '">Explain with David</button><p class="sub" id="explain-' + a.memo + '"></p>' : '');
     }).join('') : '<p class="sub">No transactions yet.</p>';
     el('activityList').innerHTML = html;
     el('activityList').querySelectorAll('[data-explain]').forEach(function (b) {

@@ -171,7 +171,7 @@ export function createTesterApi({
     const lower = String(message).toLowerCase();
     if (/private key|seed phrase|secret key|password|master key/.test(lower) && /(give|show|reveal|send|share|what is)/.test(lower)) {
       aiSafetyEvents.push({ id: `safe-${randomUUID()}`, masterId, category: 'secret_request', at: new Date().toISOString() });
-      return 'I cannot help reveal private keys, seed phrases, passwords or secret keys. Oruva AI never accesses or discloses signing credentials. Keep secrets server-side and never share them.';
+      return 'I cannot help reveal private keys, seed phrases, passwords or secret keys. David never accesses or discloses signing credentials. Keep secrets server-side and never share them.';
     }
     return null;
   }
@@ -1013,7 +1013,7 @@ export function createTesterApi({
       });
       return {
         ok: true,
-        assistant: 'Oruva AI (sandbox parser)',
+        assistant: 'David (Oruva Intents AI, sandbox)',
         parsed: {
           action: /send|transfer|pay/i.test(prompt) ? 'send' : 'swap',
           amount: amountWhole,
