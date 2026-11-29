@@ -238,6 +238,15 @@
         </div>
       </div>
       <div class="grid2">
+        <div class="card">
+          <h2>Ask Oruva AI</h2>
+          <p class="sub">Describe what you want in plain words. AI prepares a quote for your review. Nothing executes until you confirm.</p>
+          <label for="aiPrompt">Your request</label>
+          <input id="aiPrompt" type="text" placeholder="Swap 5 USDC to XLM">
+          <button type="button" id="aiAskButton" class="wide">Prepare quote with AI</button>
+          <div id="aiResult"></div>
+          <p class="status" id="aiStatus"></p>
+        </div>
         <div class="card"><h2>Popular assets</h2><div id="popularAssets"><p class="sub">Loading...</p></div></div>
         <div class="card"><h2>Recent transactions</h2><div id="recentActivity"><p class="sub">No transactions yet in this session.</p></div></div>
       </div>
@@ -1111,8 +1120,8 @@
         + '<p class="sub">' + r.safety + '</p>'
         + '<button type="button" id="aiOpenSwap" class="wide secondary">Open in Swap to review and confirm</button>';
       el('aiOpenSwap').addEventListener('click', function () {
-        el('swapFrom').value = r.parsed.fromAssetId;
-        el('swapTo').value = r.parsed.toAssetId;
+        el('swapFromAsset').value = r.parsed.fromAssetId;
+        el('swapToAsset').value = r.parsed.toAssetId;
         el('swapAmount').value = r.parsed.amount;
         if (r.parsed.recipient) el('swapRecipient').value = r.parsed.recipient;
         showView('swap');
