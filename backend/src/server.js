@@ -45,8 +45,30 @@ async function readJsonBody(request) {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 
+const groqModelProvider = process.env.GROQ_API_KEY ? async ({ message, groundedAnswer }) => {
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.GROQ_API_KEY}` },
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+      messages: [
+        { role: 'system', content: 'You are David, the Oruva Intents AI assistant. Answer only from the grounded Oruva information provided. Never invent quotes, statuses, fees or outcomes. Keep answers short.' },
+        { role: 'user', content: `Question: ${message}\nGrounded Oruva information: ${groundedAnswer}` },
+      ],
+      max_tokens: 300,
+    }),
+  });
+  if (!response.ok) throw new Error('model provider unavailable');
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content ?? groundedAnswer;
+} : null;
+
 export function createTesterHttpServer({
-  api = createTesterApi(),
+  api = createTesterApi({
+    persistFile: process.env.ORUVA_DATA_FILE || (process.env.ORUVA_PERSIST === '1' ? 'data/oruva-intents-state.json' : null),
+    adminIds: (process.env.ORUVA_ADMIN_IDS || '').split(',').map((v) => v.trim()).filter(Boolean),
+    modelProvider: groqModelProvider,
+  }),
   dashboardDir = DEFAULT_DASHBOARD_DIR,
 } = {}) {
   const captchaChallenges = new Map();
@@ -153,6 +175,7 @@ export function createTesterHttpServer({
       const startedAt = Date.now();
       if (path.startsWith('/tester/v1/') && request.headers['x-api-key']) {
         response.on('finish', () => {
+          if (method === 'POST') api.persist();
           api.recordRequestLog({
             headers: request.headers,
             entry: {
@@ -382,7 +405,7 @@ export function createTesterHttpServer({
         return;
       }
       if (method === 'POST' && path === '/tester/v1/ai/developer/chat') {
-        sendJson(response, 200, api.aiDeveloperChat({ headers: request.headers, body: await readJsonBody(request) }));
+        sendJson(response, 200, await api.aiDeveloperChat({ headers: request.headers, body: await readJsonBody(request) }));
         return;
       }
       if (method === 'POST' && path === '/tester/v1/ai/developer/playground') {

@@ -238,7 +238,7 @@ test('tester server runs the full sandbox flow over HTTP', async () => {
       headers: { 'content-type': 'application/json', 'x-session-token': emailSignIn.sessionToken },
       body: JSON.stringify({}),
     }).then((r) => r.json());
-    assert.equal(evaluations.passed, evaluations.total);
+    assert.match(evaluations.error, /admin role required/);
 
     const quote = await fetch(`${base}/tester/v1/intents/quote`, {
       method: 'POST',

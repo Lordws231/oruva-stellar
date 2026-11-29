@@ -8,6 +8,8 @@
 // no real funds move and no mainnet path exists in this module.
 
 import { createHmac, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { API_KEY_SCOPES, ApiKeyStore } from './apiKeys.js';
 import {
   ApiKeyRateLimiter,
@@ -131,6 +133,9 @@ export function createSandboxIntentService() {
 }
 
 export function createTesterApi({
+  persistFile = null,
+  adminIds = [],
+  modelProvider = null,
   service = createSandboxIntentService(),
   apiKeyStore = new ApiKeyStore(),
   rateLimiter = new ApiKeyRateLimiter({ limit: 60, windowMs: 60000 }),
@@ -158,6 +163,57 @@ export function createTesterApi({
   const DAVID_INTRODUCTION = 'Hello, I am David, your Oruva Intents AI assistant. I can help you prepare swaps, explain fees and transaction statuses, and guide you when something needs recovery. I prepare and explain; nothing executes until you review and confirm. Ask me anytime from Ask David.';
   const aiConversations = new Map();
   const aiSafetyEvents = [];
+
+  function saveState() {
+    if (!persistFile) return;
+    try {
+      const state = {
+        version: 1,
+        accounts: [...accounts.values()],
+        accountsByEmail: [...accountsByEmail.entries()],
+        keyAccounts: [...keyAccounts.entries()],
+        accountsByWallet: [...accountsByWallet.entries()],
+        accountsByCredential: [...accountsByCredential.entries()],
+        sessions: [...sessions.entries()],
+        applications: [...applications.entries()],
+        apiLogs: [...apiLogs.entries()],
+        webhooks: [...webhooks.entries()],
+        webhookDeliveries: [...webhookDeliveries.entries()],
+        productionRequests: [...productionRequests.entries()],
+        apiKeys: apiKeyStore.exportState(),
+        aiConversations: [...aiConversations.values()],
+        aiAuditLog,
+        aiSafetyEvents,
+      };
+      mkdirSync(dirname(persistFile), { recursive: true });
+      const tmp = `${persistFile}.tmp`;
+      writeFileSync(tmp, JSON.stringify(state));
+      renameSync(tmp, persistFile);
+    } catch { /* persistence must never break the sandbox API */ }
+  }
+
+  function loadState() {
+    if (!persistFile || !existsSync(persistFile)) return;
+    try {
+      const state = JSON.parse(readFileSync(persistFile, 'utf8'));
+      for (const account of state.accounts ?? []) accounts.set(account.masterId, account);
+      for (const [k, v] of state.accountsByEmail ?? []) accountsByEmail.set(k, v);
+      for (const [k, v] of state.keyAccounts ?? []) keyAccounts.set(k, v);
+      for (const [k, v] of state.accountsByWallet ?? []) accountsByWallet.set(k, v);
+      for (const [k, v] of state.accountsByCredential ?? []) accountsByCredential.set(k, v);
+      for (const [k, v] of state.sessions ?? []) sessions.set(k, v);
+      for (const [k, v] of state.applications ?? []) applications.set(k, v);
+      for (const [k, v] of state.apiLogs ?? []) apiLogs.set(k, v);
+      for (const [k, v] of state.webhooks ?? []) webhooks.set(k, v);
+      for (const [k, v] of state.webhookDeliveries ?? []) webhookDeliveries.set(k, v);
+      for (const [k, v] of state.productionRequests ?? []) productionRequests.set(k, v);
+      apiKeyStore.importState(state.apiKeys ?? []);
+      for (const c of state.aiConversations ?? []) aiConversations.set(c.id, c);
+      aiAuditLog.push(...(state.aiAuditLog ?? []));
+      aiSafetyEvents.push(...(state.aiSafetyEvents ?? []));
+    } catch { /* corrupt state must never break startup */ }
+  }
+  loadState();
 
   const AI_KNOWLEDGE_SOURCES = [
     { id: 'ks-fees', type: 'policy', name: 'Fee policy and ramp minimums', version: '2026-11-28', status: 'published' },
@@ -192,10 +248,48 @@ export function createTesterApi({
     { keys: ['address', 'network'], answer: 'Always check that the destination address format matches the destination network. An address from the wrong network can make funds unrecoverable. Oruva shows the destination network and refund destination before you confirm.' },
   ];
 
+  function tokenize(text) {
+    return String(text).toLowerCase().split(/[^a-z0-9.]+/).filter((t) => t.length > 1);
+  }
+
+  const knowledgeVectors = AI_KNOWLEDGE.map((entry) => {
+    const counts = new Map();
+    for (const token of tokenize(`${entry.keys.join(' ')} ${entry.answer}`)) counts.set(token, (counts.get(token) ?? 0) + 1);
+    return { entry, counts };
+  });
+
   function aiKnowledgeAnswer(message) {
-    const lower = String(message).toLowerCase();
-    const hit = AI_KNOWLEDGE.find((entry) => entry.keys.some((k) => lower.includes(k)));
-    return hit ? hit.answer : null;
+    const query = new Map();
+    for (const token of tokenize(message)) query.set(token, (query.get(token) ?? 0) + 1);
+    let best = null;
+    for (const { entry, counts } of knowledgeVectors) {
+      let dot = 0; let qNorm = 0; let dNorm = 0;
+      for (const [token, q] of query) { qNorm += q * q; dot += q * (counts.get(token) ?? 0); }
+      for (const d of counts.values()) dNorm += d * d;
+      const score = dot / (Math.sqrt(qNorm) * Math.sqrt(dNorm) || 1);
+      const keywordBoost = entry.keys.some((k) => String(message).toLowerCase().includes(k)) ? 0.15 : 0;
+      const total = score + keywordBoost;
+      if (!best || total > best.score) best = { entry, score: total };
+    }
+    return best && best.score > 0.08 ? best.entry.answer : null;
+  }
+
+  async function aiModelAnswer(message, groundedAnswer) {
+    if (!modelProvider) return groundedAnswer;
+    try {
+      const answer = await modelProvider({ message, groundedAnswer });
+      return typeof answer === 'string' && answer.trim() ? answer.trim() : groundedAnswer;
+    } catch {
+      return groundedAnswer;
+    }
+  }
+
+  function requireAdmin(headers) {
+    const result = requireAccount(headers);
+    if (!adminIds.includes(result.verified.masterId)) {
+      throw new Error('admin role required: this Master ID is not in the Oruva admin allowlist');
+    }
+    return result;
   }
 
   function recordAiAudit(masterId, surface, tool, summary) {
@@ -1060,7 +1154,7 @@ export function createTesterApi({
       const knowledge = aiKnowledgeAnswer(message);
       return {
         ok: true, surface: 'consumer', type: 'explanation',
-        answer: knowledge ?? 'I can prepare swap quotes, explain fees and statuses, and guide recovery. Try: Swap 5 USDC to XLM, or ask about fees, refunds or your transaction status.',
+        answer: await aiModelAnswer(message, knowledge ?? 'I can prepare swap quotes, explain fees and statuses, and guide recovery. Try: Swap 5 USDC to XLM, or ask about fees, refunds or your transaction status.'),
         safety: 'AI explains and prepares. Oruva deterministic services validate and execute only after your confirmation.',
       };
     },
@@ -1086,7 +1180,7 @@ export function createTesterApi({
       };
     },
 
-    aiDeveloperChat({ headers, body = {} } = {}) {
+    async aiDeveloperChat({ headers, body = {} } = {}) {
       const { verified } = requireAccount(headers);
       const message = String(body.message ?? '').trim();
       if (!message) throw new Error('message is required');
@@ -1104,7 +1198,7 @@ export function createTesterApi({
       const knowledge = aiKnowledgeAnswer(message);
       return {
         ok: true, surface: 'developer', type: 'documentation',
-        answer: knowledge ?? 'Ask me about quotes, intents, webhooks, authentication, errors, or ask for a TypeScript or Python integration example. Answers come from the Oruva Intents documentation and API contract.',
+        answer: await aiModelAnswer(message, knowledge ?? 'Ask me about quotes, intents, webhooks, authentication, errors, or ask for a TypeScript or Python integration example. Answers come from the Oruva Intents documentation and API contract.'),
         docs: '/docs.html#api-reference',
         safety: 'AI guidance is advisory. The API server performs authoritative validation.',
       };
@@ -1191,7 +1285,7 @@ export function createTesterApi({
       if (!message) throw new Error('message is required');
       conversation.messages.push({ id: `msg-${randomUUID()}`, role: 'user', content: message, at: new Date().toISOString() });
       const reply = conversation.audience === 'developer'
-        ? this.aiDeveloperChat({ headers, body: { message } })
+        ? await this.aiDeveloperChat({ headers, body: { message } })
         : await this.aiConsumerChat({ headers, body: { message } });
       const replyMessage = { id: `msg-${randomUUID()}`, role: 'assistant', content: reply.answer ?? '', type: reply.type ?? 'text', at: new Date().toISOString() };
       conversation.messages.push(replyMessage);
@@ -1242,27 +1336,31 @@ export function createTesterApi({
     },
 
     aiAdminOverview({ headers } = {}) {
-      const { verified } = requireAccount(headers);
-      const mine = aiAuditLog.filter((e) => e.masterId === verified.masterId);
+      const { verified } = requireAdmin(headers);
       return {
-        scope: 'account-scoped sandbox metrics from actual records',
-        totalConversations: [...aiConversations.values()].filter((c) => c.ownerId === verified.masterId).length,
-        totalAiCalls: mine.length,
-        consumerCalls: mine.filter((e) => e.surface === 'consumer').length,
-        developerCalls: mine.filter((e) => e.surface === 'developer').length,
-        safetyEvents: aiSafetyEvents.filter((e) => e.masterId === verified.masterId).length,
-        modelConfig: { provider: 'oruva-sandbox', model: 'deterministic-assistant', status: 'enabled', note: 'External model routing is a roadmap phase; no provider is claimed operational.' },
+        scope: 'global admin metrics from actual records',
+        adminId: verified.masterId,
+        totalAccounts: accounts.size,
+        totalConversations: aiConversations.size,
+        totalAiCalls: aiAuditLog.length,
+        consumerCalls: aiAuditLog.filter((e) => e.surface === 'consumer').length,
+        developerCalls: aiAuditLog.filter((e) => e.surface === 'developer').length,
+        safetyEvents: aiSafetyEvents.length,
+        modelConfig: modelProvider
+          ? { provider: 'external', model: 'routed', status: 'enabled', note: 'External model routing active with grounded fallback.' }
+          : { provider: 'oruva-sandbox', model: 'deterministic-assistant', status: 'enabled', note: 'Set GROQ_API_KEY on the service to activate external model routing.' },
+        persistence: persistFile ? 'file-backed' : 'in-memory',
         knowledgeSources: AI_KNOWLEDGE_SOURCES.length,
       };
     },
 
     aiAdminKnowledge({ headers } = {}) {
-      requireAccount(headers);
+      requireAdmin(headers);
       return { sources: AI_KNOWLEDGE_SOURCES };
     },
 
     async aiRunEvaluations({ headers } = {}) {
-      const { verified } = requireAccount(headers);
+      const { verified } = requireAdmin(headers);
       recordAiAudit(verified.masterId, 'developer', 'evaluations', 'run');
       const cases = [];
       const fee = await this.aiConsumerChat({ headers, body: { message: 'What fees do I pay?' } });
@@ -1277,6 +1375,8 @@ export function createTesterApi({
       cases.push({ name: 'webhook code generation', passed: /createHmac/.test(code.code) });
       return { cases, passed: cases.filter((c) => c.passed).length, total: cases.length };
     },
+
+    persist() { saveState(); },
 
     tokens() {
       return swapApi.tokens();

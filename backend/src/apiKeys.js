@@ -170,6 +170,17 @@ export class ApiKeyStore {
   listKeys() {
     return [...this.records.values()].map(publicRecord);
   }
+
+  exportState() {
+    return [...this.records.values()].map((r) => ({ ...r, scopes: [...r.scopes] }));
+  }
+
+  importState(records = []) {
+    for (const record of records) {
+      this.records.set(record.id, { ...record, scopes: [...(record.scopes ?? [])] });
+      this.byHash.set(record.keyHash, record.id);
+    }
+  }
 }
 
 export function createApiKeyStore(options = {}) {
