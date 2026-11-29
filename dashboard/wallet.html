@@ -240,10 +240,10 @@
       <div class="grid2">
         <div class="card">
           <h2>Ask Oruva AI</h2>
-          <p class="sub">Describe what you want in plain words. AI prepares a quote for your review. Nothing executes until you confirm.</p>
+          <p class="sub">Your personal transaction assistant. Describe a swap, ask about fees, refunds or statuses. AI prepares and explains; nothing executes until you confirm.</p>
           <label for="aiPrompt">Your request</label>
           <input id="aiPrompt" type="text" placeholder="Swap 5 USDC to XLM">
-          <button type="button" id="aiAskButton" class="wide">Prepare quote with AI</button>
+          <button type="button" id="aiAskButton" class="wide">Ask Oruva AI</button>
           <div id="aiResult"></div>
           <p class="status" id="aiStatus"></p>
         </div>
@@ -1113,13 +1113,16 @@
   }
   document.querySelectorAll('[data-view="profile"]').forEach(function (b) { b.addEventListener('click', loadAuthMethods); });
   el('aiAskButton').addEventListener('click', function () {
-    api('/ai/intent', 'POST', { prompt: el('aiPrompt').value.trim() }).then(function (r) {
-      var q = r.quote || {};
-      el('aiResult').innerHTML = '<div class="asset-row"><span>AI understood</span><span>' + r.parsed.amount + ' ' + r.parsed.fromAssetId + ' to ' + r.parsed.toAssetId + '</span></div>'
-        + '<div class="asset-row"><span>You receive (estimate)</span><span>' + (q.amountOut || '') + '</span></div>'
-        + '<p class="sub">' + r.safety + '</p>'
-        + '<button type="button" id="aiOpenSwap" class="wide secondary">Open in Swap to review and confirm</button>';
-      el('aiOpenSwap').addEventListener('click', function () {
+    api('/ai/consumer/chat', 'POST', { message: el('aiPrompt').value.trim() }).then(function (r) {
+      var html = '<p class="sub">' + r.answer + '</p>';
+      if (r.parsed && r.quote) {
+        html += '<div class="asset-row"><span>AI understood</span><span>' + r.parsed.amount + ' ' + r.parsed.fromAssetId + ' to ' + r.parsed.toAssetId + '</span></div>'
+          + '<div class="asset-row"><span>You receive (estimate)</span><span>' + (r.quote.amountOut || '') + '</span></div>'
+          + '<button type="button" id="aiOpenSwap" class="wide secondary">Open in Swap to review and confirm</button>';
+      }
+      el('aiResult').innerHTML = html;
+      var openBtn = document.getElementById('aiOpenSwap');
+      if (openBtn) openBtn.addEventListener('click', function () {
         el('swapFromAsset').value = r.parsed.fromAssetId;
         el('swapToAsset').value = r.parsed.toAssetId;
         el('swapAmount').value = r.parsed.amount;
@@ -1127,7 +1130,7 @@
         showView('swap');
         updateSwapPanels();
       });
-    }).catch(function (e) { el('aiStatus').textContent = 'AI could not prepare that quote: ' + e.message; });
+    }).catch(function (e) { el('aiStatus').textContent = 'AI could not help with that: ' + e.message; });
   });
   el('totpSetupButton').addEventListener('click', function () {
     api('/account/auth/totp/setup', 'POST', {}).then(function (r) {

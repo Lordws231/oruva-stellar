@@ -418,6 +418,7 @@ x-api-key: YOUR_SANDBOX_KEY
       <button type="button" class="active" data-console="overview">Overview</button>
       <button type="button" data-console="applications">Applications</button>
       <button type="button" data-console="playground">API Playground</button>
+      <button type="button" data-console="copilot">AI Copilot</button>
       <button type="button" data-console="webhooks">Webhooks</button>
       <button type="button" data-console="logs">API Logs</button>
       <button type="button" data-console="usage">Usage &amp; Analytics</button>
@@ -460,12 +461,30 @@ x-api-key: YOUR_SANDBOX_KEY
       </div>
       <label for="pgBody">Request body (JSON)</label>
       <textarea id="pgBody" rows="8" style="width:100%;padding:12px;border:1px solid #b9c9de;border-radius:12px;font-family:monospace">{"dry":true,"swapType":"EXACT_INPUT","originAsset":"stellar:USDC","destinationAsset":"solana:SOL","amount":"5000000","recipient":"DESTINATION","refundTo":"REFUND_DESTINATION"}</textarea>
-      <div class="actions"><button type="button" id="pgSendButton">Send request</button><button type="button" id="pgResetButton" class="secondary">Reset</button></div>
+      <div class="actions"><button type="button" id="pgSendButton">Send request</button><button type="button" id="pgResetButton" class="secondary">Reset</button><button type="button" id="playgroundAiButton" class="secondary">Ask Oruva AI about this request</button></div>
+      <div id="playgroundAiResult"></div>
       <p class="hint" id="pgTiming"></p>
       <h4>Response</h4>
       <pre id="pgResponse">{}</pre>
       <h4>Generated code</h4>
       <pre id="pgCode"></pre>
+    </div>
+    <div id="console-copilot" style="display:none">
+      <h3>AI Developer Copilot</h3>
+      <p class="hint">Documentation answers, code examples, playground validation and error diagnosis from the actual Oruva API contract. AI guidance is advisory; the API server performs authoritative validation.</p>
+      <label for="copilotMessage">Ask the Copilot</label>
+      <input id="copilotMessage" type="text" placeholder="Generate a TypeScript integration for USDC to SOL">
+      <div class="actions"><button type="button" id="copilotAskButton">Ask Copilot</button></div>
+      <div id="copilotResult"></div>
+      <h4>API Debugger</h4>
+      <label for="debugEndpoint">Endpoint</label>
+      <input id="debugEndpoint" type="text" placeholder="/swap/quote">
+      <label for="debugError">Error message</label>
+      <input id="debugError" type="text" placeholder="quote expired">
+      <div class="actions"><button type="button" id="debugButton" class="secondary">Explain with AI</button></div>
+      <p class="hint" id="debugResult"></p>
+      <h4>AI usage</h4>
+      <div id="aiAuditResult"><p class="hint">AI audit loads with the console.</p></div>
     </div>
     <div id="console-webhooks" style="display:none">
       <h3>Webhooks</h3>
@@ -1112,7 +1131,7 @@ x-api-key: YOUR_SANDBOX_KEY
   }
   document.querySelectorAll('[data-console]').forEach(function (b) {
     b.addEventListener('click', function () {
-      ['overview', 'applications', 'playground', 'webhooks', 'logs', 'usage', 'networks', 'security', 'team', 'settings'].forEach(function (name) {
+      ['overview', 'applications', 'playground', 'copilot', 'webhooks', 'logs', 'usage', 'networks', 'security', 'team', 'settings'].forEach(function (name) {
         document.getElementById('console-' + name).style.display = name === b.getAttribute('data-console') ? 'block' : 'none';
       });
       document.querySelectorAll('[data-console]').forEach(function (x) { x.classList.toggle('active', x === b); });
@@ -1265,6 +1284,24 @@ x-api-key: YOUR_SANDBOX_KEY
       });
     }).then(function (account) { finishDevAuth(account, 'Signed in with Passkey.'); })
       .catch(function (e) { document.getElementById('devSignInStatus').textContent = 'Passkey sign in failed: ' + e.message; });
+  });
+
+  document.getElementById('copilotAskButton').addEventListener('click', function () {
+    consoleCall('/v1/ai/developer/chat', 'POST', { message: field('copilotMessage') }).then(function (r) {
+      document.getElementById('copilotResult').innerHTML = '<p>' + r.answer + '</p>' + (r.code ? '<pre>' + r.code.replaceAll('<', '&lt;') + '</pre>' : '');
+    }).catch(function (e) { document.getElementById('copilotResult').textContent = 'Copilot failed: ' + e.message; });
+  });
+  document.getElementById('debugButton').addEventListener('click', function () {
+    consoleCall('/v1/ai/developer/debug', 'POST', { endpoint: field('debugEndpoint'), error: field('debugError') }).then(function (r) {
+      document.getElementById('debugResult').textContent = r.diagnosis;
+    }).catch(function (e) { document.getElementById('debugResult').textContent = 'Debugger failed: ' + e.message; });
+  });
+  document.getElementById('playgroundAiButton').addEventListener('click', function () {
+    var body = {};
+    try { body = JSON.parse(document.getElementById('pgBody').value || '{}'); } catch (e) { document.getElementById('playgroundAiResult').textContent = 'Request body is not valid JSON.'; return; }
+    consoleCall('/v1/ai/developer/playground', 'POST', { endpoint: document.getElementById('pgEndpoint').value.replace('POST ', '').replace('GET ', ''), body: body }).then(function (r) {
+      document.getElementById('playgroundAiResult').innerHTML = '<p>' + r.guidance + '</p><pre>' + r.code.replaceAll('<', '&lt;') + '</pre>';
+    }).catch(function (e) { document.getElementById('playgroundAiResult').textContent = 'Playground AI failed: ' + e.message; });
   });
 
   document.getElementById('deadline').value = new Date(Date.now() + 86400000).toISOString();

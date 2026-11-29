@@ -89,6 +89,12 @@ export const TESTER_API_ROUTES = Object.freeze([
   'POST /tester/v1/account/auth/totp/verify',
   'POST /tester/v1/account/auth/email/link',
   'POST /tester/v1/ai/intent',
+  'POST /tester/v1/ai/consumer/chat',
+  'POST /tester/v1/ai/consumer/explain-status',
+  'POST /tester/v1/ai/developer/chat',
+  'POST /tester/v1/ai/developer/playground',
+  'POST /tester/v1/ai/developer/debug',
+  'GET /tester/v1/account/ai/audit',
 ]);
 
 const TESTER_SCOPES = Object.freeze([
@@ -141,6 +147,41 @@ export function createTesterApi({
   const passkeyChallenges = new Map();
   const accountsByWallet = new Map();
   const accountsByCredential = new Map();
+  const aiAuditLog = [];
+
+  const AI_KNOWLEDGE = [
+    { keys: ['fee', 'fees', 'charge', 'cost'], answer: 'Users pay all fees. Oruva charges a 10% platform fee on every transaction, plus the 1 bp protocol fee and any network or provider costs in the quote. All fees are deducted from the output amount and itemized before you confirm.' },
+    { keys: ['minimum', 'ramp', '0.5'], answer: 'The ramp floor starts from $0.5 on low-cost routes. Routes with fixed network or solver costs that make $0.5 impossible use a $5 minimum: external routes and CCTP routes touching Ethereum.' },
+    { keys: ['expired', 'quote expired', 'expiry'], answer: 'An expired quote is no longer valid. Request a new quote and get the user authorization again before creating a new execution. Do not reuse expired deposit instructions.' },
+    { keys: ['refund'], answer: 'Refunds follow the quote terms: if a deposit arrives after the deadline or execution fails, the swap moves to REFUNDED and funds return to the refund destination shown before commitment. AI cannot promise a refund; the recorded status decides.' },
+    { keys: ['deposit detected', 'pending deposit', 'processing'], answer: 'Deposit detected means Oruva saw the deposit and execution is processing. It is not completion. Completion is only the SUCCESS status after settlement.' },
+    { keys: ['webhook', 'signature'], answer: 'Webhook deliveries are signed with HMAC SHA-256 in the x-oruva-signature header, with a unique x-oruva-event-id per event. Verify the signature over the raw body, store event IDs, and process duplicates idempotently.' },
+    { keys: ['api key', 'master key', 'sub-key', 'subkey'], answer: 'Oruva issues a Master ID and Master Key at registration. Use scoped, expiring sub-keys with ID Names in your apps so the Master Key is never exposed. Secrets are shown once and stored hash-only.' },
+    { keys: ['authenticator', 'totp', 'password'], answer: 'Email and Password accounts set up an authenticator immediately at registration, and sign-in requires the password plus the authenticator code. Other sign-in methods can add an authenticator later in Profile.' },
+    { keys: ['passkey'], answer: 'Passkeys are added in Profile after sign-up and then used for sign-in. New users sign up with Email and Password or Wallet first.' },
+    { keys: ['testnet', 'mainnet', 'live money', 'production'], answer: 'Oruva Intents is testnet sandbox only today. Production stays restricted until custody validation, Nigerian legal clearance, partner approvals, an independent penetration test and founder mainnet authorization clear. No live money moves in the sandbox.' },
+    { keys: ['limit order'], answer: 'Limit orders rest until your price is met. Create the order, fund it, then it fills fully or partially as the market reaches your price, or expires at the deadline you chose.' },
+    { keys: ['address', 'network'], answer: 'Always check that the destination address format matches the destination network. An address from the wrong network can make funds unrecoverable. Oruva shows the destination network and refund destination before you confirm.' },
+  ];
+
+  function aiKnowledgeAnswer(message) {
+    const lower = String(message).toLowerCase();
+    const hit = AI_KNOWLEDGE.find((entry) => entry.keys.some((k) => lower.includes(k)));
+    return hit ? hit.answer : null;
+  }
+
+  function recordAiAudit(masterId, surface, tool, summary) {
+    aiAuditLog.push({ id: `ai-${randomUUID()}`, masterId, surface, tool, summary, at: new Date().toISOString() });
+    if (aiAuditLog.length > 500) aiAuditLog.shift();
+  }
+
+  function aiCodeExample(language, topic) {
+    const base = 'https://intents.oruva.com.ng/tester/v1';
+    if (language === 'python') {
+      return `import os, requests\n\nBASE = "${base}"\nHEADERS = {"x-api-key": os.environ["ORUVA_TESTER_KEY"], "content-type": "application/json"}\n\nquote = requests.post(f"{BASE}/swap/quote", headers=HEADERS, json={\n    "dry": True, "swapType": "EXACT_INPUT",\n    "originAsset": "stellar:USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",\n    "destinationAsset": "stellar:XLM", "amount": "50000000",\n    "recipient": "sandbox-recipient", "refundTo": "sandbox-refund",\n}, timeout=30)\nquote.raise_for_status()\nprint(quote.json())  # Review fees and minimum received before committing`;
+    }
+    return `const BASE = "${base}";\nconst headers = { "x-api-key": process.env.ORUVA_TESTER_KEY, "content-type": "application/json" };\n\nconst res = await fetch(BASE + "/swap/quote", {\n  method: "POST", headers,\n  body: JSON.stringify({\n    dry: true, swapType: "EXACT_INPUT",\n    originAsset: "stellar:USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",\n    destinationAsset: "stellar:XLM", amount: "50000000",\n    recipient: "sandbox-recipient", refundTo: "sandbox-refund"\n  })\n});\nif (!res.ok) throw new Error("quote failed: " + res.status);\nconst quote = await res.json();\nconsole.log(quote); // Review fees and minimum received before committing`;
+  }
 
   function issueSession(masterId) {
     const token = `sess_${randomUUID().replaceAll('-', '')}${randomUUID().replaceAll('-', '')}`;
@@ -956,6 +997,129 @@ export function createTesterApi({
         quote,
         requiresConfirmation: true,
         safety: 'AI only prepares a quote. Nothing executes until you review and confirm in the swap flow. Sandbox testnet only, no live money.',
+      };
+    },
+
+    async aiConsumerChat({ headers, body = {} } = {}) {
+      const verified = authorize(headers, 'intents:quote');
+      const message = String(body.message ?? '').trim();
+      if (!message) throw new Error('message is required');
+      recordAiAudit(verified.masterId, 'consumer', 'chat', message.slice(0, 80));
+      const looksLikeIntent = /\b(swap|send|convert|transfer|pay|receive)\b/i.test(message) && /\d/.test(message);
+      if (looksLikeIntent) {
+        try {
+          const result = await this.aiIntent({ headers, body: { prompt: message } });
+          return {
+            ok: true, surface: 'consumer', type: 'intent_quote',
+            answer: 'I prepared a quote from your request. Review the estimated output, fees, minimum received and expiry, then confirm in the swap flow. Nothing executes until you confirm.',
+            ...result,
+          };
+        } catch (error) {
+          return { ok: true, surface: 'consumer', type: 'clarification', answer: `${error.message}. Tell me the amount and both assets, for example: Swap 5 USDC to XLM.` };
+        }
+      }
+      const knowledge = aiKnowledgeAnswer(message);
+      return {
+        ok: true, surface: 'consumer', type: 'explanation',
+        answer: knowledge ?? 'I can prepare swap quotes, explain fees and statuses, and guide recovery. Try: Swap 5 USDC to XLM, or ask about fees, refunds or your transaction status.',
+        safety: 'AI explains and prepares. Oruva deterministic services validate and execute only after your confirmation.',
+      };
+    },
+
+    aiExplainStatus({ headers, body = {} } = {}) {
+      const verified = authorize(headers, 'intents:status');
+      const status = swapApi.status({ ownerId: verified.masterId, depositMemo: body.depositMemo ?? body.swapId });
+      recordAiAudit(verified.masterId, 'consumer', 'explain-status', String(status.status ?? 'unknown'));
+      const explanations = {
+        PENDING_DEPOSIT: 'No deposit has been detected yet. Send the exact amount to the deposit address with the memo shown, before the deadline.',
+        KNOWN_DEPOSIT_TX: 'Your deposit was detected and is being confirmed. This is not completion yet.',
+        PROCESSING: 'Execution is in progress. Wait for the final status before treating the transaction as complete.',
+        SUCCESS: 'Settlement completed successfully. This is the final successful status.',
+        INCOMPLETE_DEPOSIT: 'The deposit amount was below the required amount. The remaining amount is needed, or the deposit will be refunded at the deadline.',
+        REFUNDED: 'The transaction was refunded to the refund destination shown at confirmation.',
+        FAILED: 'Execution failed. Check the refund destination and contact support with your swap ID if no refund appears.',
+      };
+      return {
+        ok: true, surface: 'consumer', status: status.status,
+        explanation: explanations[status.status] ?? 'Status recorded by the Oruva engine. The recorded status is authoritative.',
+        nextAction: status.status === 'SUCCESS' ? 'No action needed.' : 'Keep your swap ID. AI cannot mark a transaction successful or promise recovery; the recorded provider status decides.',
+        record: status,
+      };
+    },
+
+    aiDeveloperChat({ headers, body = {} } = {}) {
+      const { verified } = requireAccount(headers);
+      const message = String(body.message ?? '').trim();
+      if (!message) throw new Error('message is required');
+      recordAiAudit(verified.masterId, 'developer', 'chat', message.slice(0, 80));
+      const lower = message.toLowerCase();
+      if (lower.includes('code') || lower.includes('example') || lower.includes('generate') || lower.includes('integrate')) {
+        const language = lower.includes('python') ? 'python' : 'typescript';
+        return {
+          ok: true, surface: 'developer', type: 'code',
+          answer: `Here is a ${language} draft using the actual Tester API. Keep the key server-side, validate inputs, and review fees and minimum received before committing. Treat generated code as a draft until validated against the API contract.`,
+          code: aiCodeExample(language),
+          docs: '/docs.html#api-reference',
+        };
+      }
+      const knowledge = aiKnowledgeAnswer(message);
+      return {
+        ok: true, surface: 'developer', type: 'documentation',
+        answer: knowledge ?? 'Ask me about quotes, intents, webhooks, authentication, errors, or ask for a TypeScript or Python integration example. Answers come from the Oruva Intents documentation and API contract.',
+        docs: '/docs.html#api-reference',
+        safety: 'AI guidance is advisory. The API server performs authoritative validation.',
+      };
+    },
+
+    aiPlaygroundAssist({ headers, body = {} } = {}) {
+      const { verified } = requireAccount(headers);
+      const endpoint = String(body.endpoint ?? '');
+      const requestBody = body.body ?? {};
+      recordAiAudit(verified.masterId, 'developer', 'playground', endpoint.slice(0, 80));
+      const required = {
+        '/swap/quote': ['originAsset', 'destinationAsset', 'amount', 'recipient', 'refundTo'],
+        '/intents/quote': ['kind', 'inputAsset', 'inputAmount', 'outputAsset', 'outputChain', 'recipient', 'deadline'],
+        '/swap/orders': ['originAsset', 'destinationAsset', 'amountIn', 'limitPrice', 'recipient', 'refundTo'],
+      };
+      const fields = required[endpoint] ?? [];
+      const missing = fields.filter((f) => requestBody[f] === undefined || requestBody[f] === '');
+      return {
+        ok: true, surface: 'developer', endpoint,
+        valid: missing.length === 0,
+        missingFields: missing,
+        guidance: missing.length
+          ? `Missing fields for ${endpoint}: ${missing.join(', ')}. Confirm asset IDs exist in the supported-assets registry and amounts use the smallest unit.`
+          : `The request structure looks complete for ${endpoint}. Confirm asset IDs exist in the registry and amounts use the smallest unit. AI validation is advisory; the API server performs authoritative validation.`,
+        code: aiCodeExample(body.language === 'python' ? 'python' : 'typescript'),
+      };
+    },
+
+    aiDebug({ headers, body = {} } = {}) {
+      const { verified } = requireAccount(headers);
+      const error = String(body.error ?? '');
+      recordAiAudit(verified.masterId, 'developer', 'debug', error.slice(0, 80));
+      const lower = error.toLowerCase();
+      let diagnosis = 'Check the endpoint, authentication header, request fields and the API reference for this error.';
+      if (lower.includes('expired')) diagnosis = 'The quote associated with this intent is no longer valid. Request a new quote and obtain user authorization before creating a new execution. Do not reuse expired deposit instructions.';
+      else if (lower.includes('below minimum') || lower.includes('ramp')) diagnosis = 'The amount is below the ramp minimum for this route. The floor is $0.5, or $5 on routes whose fixed costs require it.';
+      else if (lower.includes('invalid_key') || lower.includes('api key')) diagnosis = 'The API key was rejected. Check the x-api-key header, key scope, expiry, and that the key belongs to this account.';
+      else if (lower.includes('captcha')) diagnosis = 'Captcha verification failed. Complete the security check and retry registration or sign-in.';
+      else if (lower.includes('scope')) diagnosis = 'The key does not carry the required scope. Create a scoped sub-key with the needed intents scope.';
+      else if (lower.includes('sandbox')) diagnosis = 'This sandbox rejects live keys and amounts above the $1,000 sandbox cap. Use a sandbox key and testnet amounts.';
+      return { ok: true, surface: 'developer', endpoint: body.endpoint ?? null, httpStatus: body.httpStatus ?? null, diagnosis, docs: '/docs.html#api-reference' };
+    },
+
+    aiAudit({ headers } = {}) {
+      const { verified } = requireAccount(headers);
+      const mine = aiAuditLog.filter((entry) => entry.masterId === verified.masterId);
+      return {
+        totalCalls: mine.length,
+        bySurface: {
+          consumer: mine.filter((e) => e.surface === 'consumer').length,
+          developer: mine.filter((e) => e.surface === 'developer').length,
+        },
+        recent: mine.slice(-20).reverse(),
+        policy: 'AI interprets, explains, recommends and assists. It never authorizes transfers, accesses private keys, bypasses compliance checks, or invents transaction outcomes.',
       };
     },
 

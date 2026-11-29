@@ -124,6 +124,12 @@ export function createTesterHttpServer({
         '/account/auth/wallet/link': { post: op('Link a wallet to the account') },
         '/account/auth/passkey/link': { post: op('Link a passkey to the account') },
         '/ai/intent': { post: op('AI assistant: turn a natural language request into a prepared quote. Execution always requires user confirmation') },
+        '/ai/consumer/chat': { post: op('Consumer AI: intent understanding, explanations and guidance') },
+        '/ai/consumer/explain-status': { post: op('Consumer AI: explain the recorded transaction status and next action') },
+        '/ai/developer/chat': { post: op('Developer AI Copilot: documentation answers and code examples') },
+        '/ai/developer/playground': { post: op('Developer AI: validate a playground request structure and generate code') },
+        '/ai/developer/debug': { post: op('Developer AI: diagnose an API error') },
+        '/account/ai/audit': { get: op('AI usage audit for the account') },
       },
     };
   }
@@ -359,6 +365,30 @@ export function createTesterHttpServer({
       }
       if (method === 'POST' && path === '/tester/v1/ai/intent') {
         sendJson(response, 200, await api.aiIntent({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/consumer/chat') {
+        sendJson(response, 200, await api.aiConsumerChat({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/consumer/explain-status') {
+        sendJson(response, 200, api.aiExplainStatus({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/developer/chat') {
+        sendJson(response, 200, api.aiDeveloperChat({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/developer/playground') {
+        sendJson(response, 200, api.aiPlaygroundAssist({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/developer/debug') {
+        sendJson(response, 200, api.aiDebug({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/account/ai/audit') {
+        sendJson(response, 200, api.aiAudit({ headers: request.headers }));
         return;
       }
       if (method === 'POST' && path === '/tester/v1/keys') {

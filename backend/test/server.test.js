@@ -179,6 +179,40 @@ test('tester server runs the full sandbox flow over HTTP', async () => {
     assert.equal(aiResult.parsed.fromAssetId.startsWith('stellar:USDC'), true);
     assert.equal(aiResult.parsed.toAssetId, 'stellar:XLM');
 
+    const consumerChat = await fetch(`${base}/tester/v1/ai/consumer/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-session-token': emailSignIn.sessionToken },
+      body: JSON.stringify({ message: 'What fees do I pay?' }),
+    }).then((r) => r.json());
+    assert.match(consumerChat.answer, /10% platform fee/);
+
+    const devChat = await fetch(`${base}/tester/v1/ai/developer/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-session-token': emailSignIn.sessionToken },
+      body: JSON.stringify({ message: 'Generate a Python example' }),
+    }).then((r) => r.json());
+    assert.match(devChat.code, /requests\.post/);
+
+    const playground = await fetch(`${base}/tester/v1/ai/developer/playground`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-session-token': emailSignIn.sessionToken },
+      body: JSON.stringify({ endpoint: '/swap/quote', body: { originAsset: 'stellar:USDC' } }),
+    }).then((r) => r.json());
+    assert.equal(playground.valid, false);
+    assert.ok(playground.missingFields.includes('recipient'));
+
+    const debug = await fetch(`${base}/tester/v1/ai/developer/debug`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-session-token': emailSignIn.sessionToken },
+      body: JSON.stringify({ endpoint: '/swap/quote', error: 'quote expired' }),
+    }).then((r) => r.json());
+    assert.match(debug.diagnosis, /no longer valid/);
+
+    const audit = await fetch(`${base}/tester/v1/account/ai/audit`, {
+      headers: { 'x-session-token': emailSignIn.sessionToken },
+    }).then((r) => r.json());
+    assert.ok(audit.totalCalls >= 4);
+
     const quote = await fetch(`${base}/tester/v1/intents/quote`, {
       method: 'POST',
       headers,
