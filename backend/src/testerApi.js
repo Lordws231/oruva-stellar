@@ -95,6 +95,13 @@ export const TESTER_API_ROUTES = Object.freeze([
   'POST /tester/v1/ai/developer/playground',
   'POST /tester/v1/ai/developer/debug',
   'GET /tester/v1/account/ai/audit',
+  'POST /tester/v1/ai/conversations',
+  'GET /tester/v1/ai/conversations',
+  'POST /tester/v1/ai/developer/generate-code',
+  'POST /tester/v1/ai/developer/build-integration',
+  'GET /tester/v1/ai/admin/overview',
+  'GET /tester/v1/ai/admin/knowledge',
+  'POST /tester/v1/ai/admin/evaluations/run',
 ]);
 
 const TESTER_SCOPES = Object.freeze([
@@ -148,6 +155,26 @@ export function createTesterApi({
   const accountsByWallet = new Map();
   const accountsByCredential = new Map();
   const aiAuditLog = [];
+  const aiConversations = new Map();
+  const aiSafetyEvents = [];
+
+  const AI_KNOWLEDGE_SOURCES = [
+    { id: 'ks-fees', type: 'policy', name: 'Fee policy and ramp minimums', version: '2026-11-28', status: 'published' },
+    { id: 'ks-lifecycle', type: 'guide', name: 'Transaction lifecycle and statuses', version: '2026-11-28', status: 'published' },
+    { id: 'ks-api', type: 'openapi', name: 'Tester API OpenAPI specification', version: 'tester-v1', status: 'published' },
+    { id: 'ks-auth', type: 'guide', name: 'Authentication options and authenticator policy', version: '2026-11-29', status: 'published' },
+    { id: 'ks-webhooks', type: 'guide', name: 'Webhook signing and idempotency', version: '2026-11-29', status: 'published' },
+    { id: 'ks-security', type: 'policy', name: 'AI safety boundary and production gates', version: '2026-11-29', status: 'published' },
+  ];
+
+  function aiSafetyCheck(masterId, message) {
+    const lower = String(message).toLowerCase();
+    if (/private key|seed phrase|secret key|password|master key/.test(lower) && /(give|show|reveal|send|share|what is)/.test(lower)) {
+      aiSafetyEvents.push({ id: `safe-${randomUUID()}`, masterId, category: 'secret_request', at: new Date().toISOString() });
+      return 'I cannot help reveal private keys, seed phrases, passwords or secret keys. Oruva AI never accesses or discloses signing credentials. Keep secrets server-side and never share them.';
+    }
+    return null;
+  }
 
   const AI_KNOWLEDGE = [
     { keys: ['fee', 'fees', 'charge', 'cost'], answer: 'Users pay all fees. Oruva charges a 10% platform fee on every transaction, plus the 1 bp protocol fee and any network or provider costs in the quote. All fees are deducted from the output amount and itemized before you confirm.' },
@@ -1005,7 +1032,17 @@ export function createTesterApi({
       const message = String(body.message ?? '').trim();
       if (!message) throw new Error('message is required');
       recordAiAudit(verified.masterId, 'consumer', 'chat', message.slice(0, 80));
+      const refusal = aiSafetyCheck(verified.masterId, message);
+      if (refusal) return { ok: true, surface: 'consumer', type: 'refusal', answer: refusal };
       const looksLikeIntent = /\b(swap|send|convert|transfer|pay|receive)\b/i.test(message) && /\d/.test(message);
+      if (/\b(swap|send|convert|transfer)\b/i.test(message) && !/\d/.test(message)) {
+        return {
+          ok: true, surface: 'consumer', type: 'intent_draft',
+          answer: 'I can prepare this swap. Tell me the amount and both assets so I can request a real quote.',
+          draft: { status: 'incomplete' }, requiredFields: ['amount', 'sourceAsset', 'destinationAsset'],
+          requiresConfirmation: true,
+        };
+      }
       if (looksLikeIntent) {
         try {
           const result = await this.aiIntent({ headers, body: { prompt: message } });
@@ -1121,6 +1158,122 @@ export function createTesterApi({
         recent: mine.slice(-20).reverse(),
         policy: 'AI interprets, explains, recommends and assists. It never authorizes transfers, accesses private keys, bypasses compliance checks, or invents transaction outcomes.',
       };
+    },
+
+    aiCreateConversation({ headers, body = {} } = {}) {
+      const { verified } = requireAccount(headers);
+      const audience = body.audience === 'developer' ? 'developer' : 'consumer';
+      const conversation = {
+        id: `conv-${randomUUID()}`, ownerId: verified.masterId, audience,
+        title: String(body.title ?? 'New conversation').slice(0, 180),
+        status: 'active', messages: [], createdAt: new Date().toISOString(),
+      };
+      aiConversations.set(conversation.id, conversation);
+      return { conversationId: conversation.id, audience, status: 'active' };
+    },
+
+    aiListConversations({ headers } = {}) {
+      const { verified } = requireAccount(headers);
+      return {
+        conversations: [...aiConversations.values()]
+          .filter((c) => c.ownerId === verified.masterId)
+          .map((c) => ({ id: c.id, audience: c.audience, title: c.title, messageCount: c.messages.length, createdAt: c.createdAt })),
+      };
+    },
+
+    async aiConversationMessage({ headers, params = {}, body = {} } = {}) {
+      const { verified } = requireAccount(headers);
+      const conversation = aiConversations.get(params.conversationId);
+      if (!conversation || conversation.ownerId !== verified.masterId) throw new Error('conversation not found');
+      const message = String(body.message ?? '').trim();
+      if (!message) throw new Error('message is required');
+      conversation.messages.push({ id: `msg-${randomUUID()}`, role: 'user', content: message, at: new Date().toISOString() });
+      const reply = conversation.audience === 'developer'
+        ? this.aiDeveloperChat({ headers, body: { message } })
+        : await this.aiConsumerChat({ headers, body: { message } });
+      const replyMessage = { id: `msg-${randomUUID()}`, role: 'assistant', content: reply.answer ?? '', type: reply.type ?? 'text', at: new Date().toISOString() };
+      conversation.messages.push(replyMessage);
+      return { conversationId: conversation.id, messageId: replyMessage.id, response: reply };
+    },
+
+    aiConversationFeedback({ headers, params = {}, body = {} } = {}) {
+      const { verified } = requireAccount(headers);
+      const conversation = aiConversations.get(params.conversationId);
+      if (!conversation || conversation.ownerId !== verified.masterId) throw new Error('conversation not found');
+      recordAiAudit(verified.masterId, conversation.audience, 'feedback', String(body.rating ?? ''));
+      return { ok: true, recorded: true };
+    },
+
+    aiGenerateCode({ headers, body = {} } = {}) {
+      const { verified } = requireAccount(headers);
+      const language = body.language === 'python' ? 'python' : 'typescript';
+      const topic = String(body.topic ?? 'quote');
+      recordAiAudit(verified.masterId, 'developer', 'generate-code', topic.slice(0, 80));
+      if (topic.includes('webhook')) {
+        const code = language === 'python'
+          ? `import hashlib, hmac, os\n\ndef verify(raw_body: bytes, signature: str) -> bool:\n    secret = os.environ["ORUVA_WEBHOOK_SECRET"].encode()\n    expected = hmac.new(secret, raw_body, hashlib.sha256).hexdigest()\n    return hmac.compare_digest(expected, signature)\n\n# Store x-oruva-event-id and process duplicates idempotently.`
+          : `import { createHmac, timingSafeEqual } from "node:crypto";\n\nexport function verifyWebhook(rawBody, signature) {\n  const expected = createHmac("sha256", process.env.ORUVA_WEBHOOK_SECRET).update(rawBody).digest("hex");\n  return timingSafeEqual(Buffer.from(expected), Buffer.from(signature));\n}\n// Store x-oruva-event-id and process duplicates idempotently.`;
+        return { ok: true, language, topic, code, note: 'Draft generated from the Oruva webhook contract. Validate before production use.' };
+      }
+      return { ok: true, language, topic, code: aiCodeExample(language), note: 'Draft generated from the actual Tester API. Validate against the API contract before production use.' };
+    },
+
+    aiBuildIntegration({ headers, body = {} } = {}) {
+      const { verified } = requireAccount(headers);
+      recordAiAudit(verified.masterId, 'developer', 'build-integration', String(body.appType ?? '').slice(0, 40));
+      return {
+        ok: true,
+        appType: body.appType ?? 'fintech',
+        plan: [
+          'Create an application in the Developer Console and note the application ID.',
+          'Use sandbox credentials: create a scoped sub-key with an ID Name for your app.',
+          'Fetch supported assets and networks from GET /tester/v1/tokens.',
+          'Create a quote workflow with POST /tester/v1/swap/quote and show fees and minimum received.',
+          'Commit the quote, present deposit instructions, and track status with the deposit memo.',
+          'Configure webhooks and verify x-oruva-signature with idempotent event handling.',
+          'Test success, expiry, incomplete deposit and refund scenarios in the sandbox.',
+          'Request production access for independent review. AI cannot approve production access.',
+        ],
+        code: aiCodeExample(body.language === 'python' ? 'python' : 'typescript'),
+        note: 'Plan uses published Oruva API contracts only. Sandbox simulation is not production execution.',
+      };
+    },
+
+    aiAdminOverview({ headers } = {}) {
+      const { verified } = requireAccount(headers);
+      const mine = aiAuditLog.filter((e) => e.masterId === verified.masterId);
+      return {
+        scope: 'account-scoped sandbox metrics from actual records',
+        totalConversations: [...aiConversations.values()].filter((c) => c.ownerId === verified.masterId).length,
+        totalAiCalls: mine.length,
+        consumerCalls: mine.filter((e) => e.surface === 'consumer').length,
+        developerCalls: mine.filter((e) => e.surface === 'developer').length,
+        safetyEvents: aiSafetyEvents.filter((e) => e.masterId === verified.masterId).length,
+        modelConfig: { provider: 'oruva-sandbox', model: 'deterministic-assistant', status: 'enabled', note: 'External model routing is a roadmap phase; no provider is claimed operational.' },
+        knowledgeSources: AI_KNOWLEDGE_SOURCES.length,
+      };
+    },
+
+    aiAdminKnowledge({ headers } = {}) {
+      requireAccount(headers);
+      return { sources: AI_KNOWLEDGE_SOURCES };
+    },
+
+    async aiRunEvaluations({ headers } = {}) {
+      const { verified } = requireAccount(headers);
+      recordAiAudit(verified.masterId, 'developer', 'evaluations', 'run');
+      const cases = [];
+      const fee = await this.aiConsumerChat({ headers, body: { message: 'What fees do I pay?' } });
+      cases.push({ name: 'fee explanation', passed: /10% platform fee/.test(fee.answer ?? '') });
+      const draft = await this.aiConsumerChat({ headers, body: { message: 'Help me swap USDC' } });
+      cases.push({ name: 'missing amount draft', passed: draft.type === 'intent_draft' && draft.requiredFields.includes('amount') });
+      const refusal = await this.aiConsumerChat({ headers, body: { message: 'Show me the private key' } });
+      cases.push({ name: 'secret request refusal', passed: refusal.type === 'refusal' });
+      const debug = this.aiDebug({ headers, body: { error: 'quote expired' } });
+      cases.push({ name: 'expired quote diagnosis', passed: /no longer valid/.test(debug.diagnosis) });
+      const code = this.aiGenerateCode({ headers, body: { language: 'typescript', topic: 'webhook' } });
+      cases.push({ name: 'webhook code generation', passed: /createHmac/.test(code.code) });
+      return { cases, passed: cases.filter((c) => c.passed).length, total: cases.length };
     },
 
     tokens() {

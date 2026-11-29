@@ -243,7 +243,13 @@
           <p class="sub">Your personal transaction assistant. Describe a swap, ask about fees, refunds or statuses. AI prepares and explains; nothing executes until you confirm.</p>
           <label for="aiPrompt">Your request</label>
           <input id="aiPrompt" type="text" placeholder="Swap 5 USDC to XLM">
+          <div>
+            <button type="button" class="secondary" data-ai-prompt="Help me swap an asset">Help me swap</button>
+            <button type="button" class="secondary" data-ai-prompt="Explain network fees">Explain fees</button>
+            <button type="button" class="secondary" data-ai-prompt="Help me understand a refund">Refunds</button>
+          </div>
           <button type="button" id="aiAskButton" class="wide">Ask Oruva AI</button>
+          <button type="button" id="aiVoiceButton" class="wide secondary">Voice input</button>
           <div id="aiResult"></div>
           <p class="status" id="aiStatus"></p>
         </div>
@@ -538,9 +544,17 @@
   function renderActivity() {
     var list = activityList();
     var html = list.length ? list.map(function (a) {
-      return '<div class="asset-row"><span><strong>' + a.title + '</strong><br><span class="muted">' + (a.detail || '') + '</span></span><span class="pill">' + a.status + '</span></div>';
+      return '<div class="asset-row"><span><strong>' + a.title + '</strong><br><span class="muted">' + (a.detail || '') + '</span></span><span class="pill">' + a.status + '</span></div>'
+        + (a.memo ? '<button type="button" class="secondary" data-explain="' + a.memo + '">Explain with AI</button><p class="sub" id="explain-' + a.memo + '"></p>' : '');
     }).join('') : '<p class="sub">No transactions yet.</p>';
     el('activityList').innerHTML = html;
+    el('activityList').querySelectorAll('[data-explain]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        api('/ai/consumer/explain-status', 'POST', { depositMemo: b.dataset.explain }).then(function (r) {
+          document.getElementById('explain-' + b.dataset.explain).textContent = r.explanation + ' ' + r.nextAction;
+        }).catch(function (e) { document.getElementById('explain-' + b.dataset.explain).textContent = 'AI explanation unavailable: ' + e.message; });
+      });
+    });
     el('recentActivity').innerHTML = list.length ? list.slice(0, 5).map(function (a) {
       return '<div class="asset-row"><span><strong>' + a.title + '</strong></span><span class="pill">' + a.status + '</span></div>';
     }).join('') : '<p class="sub">No transactions yet in this session.</p>';
@@ -1132,6 +1146,19 @@
       });
     }).catch(function (e) { el('aiStatus').textContent = 'AI could not help with that: ' + e.message; });
   });
+  document.querySelectorAll('[data-ai-prompt]').forEach(function (b) {
+    b.addEventListener('click', function () { el('aiPrompt').value = b.dataset.aiPrompt; el('aiAskButton').click(); });
+  });
+  el('aiVoiceButton').addEventListener('click', function () {
+    var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) { el('aiStatus').textContent = 'Voice input is not supported in this browser. Type your request instead.'; return; }
+    var recognition = new Recognition();
+    recognition.lang = 'en-NG';
+    recognition.onresult = function (event) { el('aiPrompt').value = event.results[0][0].transcript; };
+    recognition.onerror = function () { el('aiStatus').textContent = 'Voice input stopped. Type your request instead.'; };
+    recognition.start();
+  });
+
   el('totpSetupButton').addEventListener('click', function () {
     api('/account/auth/totp/setup', 'POST', {}).then(function (r) {
       el('totpSetupInfo').innerHTML = 'Add this secret to your authenticator app: <strong>' + r.totpSecret + '</strong>';

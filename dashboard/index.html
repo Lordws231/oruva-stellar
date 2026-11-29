@@ -419,6 +419,7 @@ x-api-key: YOUR_SANDBOX_KEY
       <button type="button" data-console="applications">Applications</button>
       <button type="button" data-console="playground">API Playground</button>
       <button type="button" data-console="copilot">AI Copilot</button>
+      <button type="button" data-console="aiadmin">AI Admin</button>
       <button type="button" data-console="webhooks">Webhooks</button>
       <button type="button" data-console="logs">API Logs</button>
       <button type="button" data-console="usage">Usage &amp; Analytics</button>
@@ -483,8 +484,30 @@ x-api-key: YOUR_SANDBOX_KEY
       <input id="debugError" type="text" placeholder="quote expired">
       <div class="actions"><button type="button" id="debugButton" class="secondary">Explain with AI</button></div>
       <p class="hint" id="debugResult"></p>
+      <h4>Code Generator</h4>
+      <label for="codeLanguage">Language</label>
+      <select id="codeLanguage"><option value="typescript">TypeScript / JavaScript</option><option value="python">Python</option></select>
+      <label for="codeTopic">Generate</label>
+      <select id="codeTopic"><option value="quote">Create and track an intent</option><option value="webhook">Webhook verification</option></select>
+      <div class="actions"><button type="button" id="codeGenButton" class="secondary">Generate example</button></div>
+      <div id="codeGenResult"></div>
+      <h4>Integration Builder</h4>
+      <label for="integrationType">Application type</label>
+      <select id="integrationType"><option value="wallet">Wallet</option><option value="merchant">Merchant</option><option value="exchange">Exchange</option><option value="fintech">Fintech</option></select>
+      <div class="actions"><button type="button" id="integrationButton" class="secondary">Generate integration plan</button></div>
+      <div id="integrationResult"></div>
       <h4>AI usage</h4>
       <div id="aiAuditResult"><p class="hint">AI audit loads with the console.</p></div>
+    </div>
+    <div id="console-aiadmin" style="display:none">
+      <h3>AI Administration Centre</h3>
+      <p class="hint">Account-scoped sandbox metrics calculated from actual records. External model routing is a roadmap phase; no provider is claimed operational.</p>
+      <div id="aiAdminOverview"><p class="hint">Loading AI overview...</p></div>
+      <h4>Knowledge Base</h4>
+      <div id="aiAdminKnowledge"></div>
+      <h4>Evaluations</h4>
+      <div class="actions"><button type="button" id="aiEvalButton" class="secondary">Run evaluation suite</button></div>
+      <div id="aiEvalResult"></div>
     </div>
     <div id="console-webhooks" style="display:none">
       <h3>Webhooks</h3>
@@ -1131,7 +1154,7 @@ x-api-key: YOUR_SANDBOX_KEY
   }
   document.querySelectorAll('[data-console]').forEach(function (b) {
     b.addEventListener('click', function () {
-      ['overview', 'applications', 'playground', 'copilot', 'webhooks', 'logs', 'usage', 'networks', 'security', 'team', 'settings'].forEach(function (name) {
+      ['overview', 'applications', 'playground', 'copilot', 'aiadmin', 'webhooks', 'logs', 'usage', 'networks', 'security', 'team', 'settings'].forEach(function (name) {
         document.getElementById('console-' + name).style.display = name === b.getAttribute('data-console') ? 'block' : 'none';
       });
       document.querySelectorAll('[data-console]').forEach(function (x) { x.classList.toggle('active', x === b); });
@@ -1302,6 +1325,22 @@ x-api-key: YOUR_SANDBOX_KEY
     consoleCall('/v1/ai/developer/playground', 'POST', { endpoint: document.getElementById('pgEndpoint').value.replace('POST ', '').replace('GET ', ''), body: body }).then(function (r) {
       document.getElementById('playgroundAiResult').innerHTML = '<p>' + r.guidance + '</p><pre>' + r.code.replaceAll('<', '&lt;') + '</pre>';
     }).catch(function (e) { document.getElementById('playgroundAiResult').textContent = 'Playground AI failed: ' + e.message; });
+  });
+
+  document.getElementById('codeGenButton').addEventListener('click', function () {
+    consoleCall('/v1/ai/developer/generate-code', 'POST', { language: document.getElementById('codeLanguage').value, topic: document.getElementById('codeTopic').value }).then(function (r) {
+      document.getElementById('codeGenResult').innerHTML = '<p>' + r.note + '</p><pre>' + r.code.replaceAll('<', '&lt;') + '</pre>';
+    }).catch(function (e) { document.getElementById('codeGenResult').textContent = 'Code generation failed: ' + e.message; });
+  });
+  document.getElementById('integrationButton').addEventListener('click', function () {
+    consoleCall('/v1/ai/developer/build-integration', 'POST', { appType: document.getElementById('integrationType').value }).then(function (r) {
+      document.getElementById('integrationResult').innerHTML = r.plan.map(function (step, i) { return '<div class="solver-row"><span>Step ' + (i + 1) + '</span><span>' + step + '</span></div>'; }).join('') + '<p>' + r.note + '</p>';
+    }).catch(function (e) { document.getElementById('integrationResult').textContent = 'Integration builder failed: ' + e.message; });
+  });
+  document.getElementById('aiEvalButton').addEventListener('click', function () {
+    consoleCall('/v1/ai/admin/evaluations/run', 'POST', {}).then(function (r) {
+      document.getElementById('aiEvalResult').innerHTML = '<p>Passed ' + r.passed + ' of ' + r.total + '</p>' + r.cases.map(function (c) { return '<div class="solver-row"><span>' + c.name + '</span><span>' + (c.passed ? 'pass' : 'fail') + '</span></div>'; }).join('');
+    }).catch(function (e) { document.getElementById('aiEvalResult').textContent = 'Evaluations failed: ' + e.message; });
   });
 
   document.getElementById('deadline').value = new Date(Date.now() + 86400000).toISOString();

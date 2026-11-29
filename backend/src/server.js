@@ -130,6 +130,12 @@ export function createTesterHttpServer({
         '/ai/developer/playground': { post: op('Developer AI: validate a playground request structure and generate code') },
         '/ai/developer/debug': { post: op('Developer AI: diagnose an API error') },
         '/account/ai/audit': { get: op('AI usage audit for the account') },
+        '/ai/conversations': { post: op('Create an AI conversation'), get: op('List AI conversations') },
+        '/ai/developer/generate-code': { post: op('Generate a code draft from the API contract') },
+        '/ai/developer/build-integration': { post: op('Generate an integration plan') },
+        '/ai/admin/overview': { get: op('AI overview metrics from actual records') },
+        '/ai/admin/knowledge': { get: op('AI knowledge source registry') },
+        '/ai/admin/evaluations/run': { post: op('Run the AI evaluation suite') },
       },
     };
   }
@@ -385,6 +391,44 @@ export function createTesterHttpServer({
       }
       if (method === 'POST' && path === '/tester/v1/ai/developer/debug') {
         sendJson(response, 200, api.aiDebug({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/conversations') {
+        sendJson(response, 201, api.aiCreateConversation({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/ai/conversations') {
+        sendJson(response, 200, api.aiListConversations({ headers: request.headers }));
+        return;
+      }
+      const aiMessageMatch = path.match(/^\/tester\/v1\/ai\/conversations\/([^/]+)\/messages$/);
+      if (method === 'POST' && aiMessageMatch) {
+        sendJson(response, 200, await api.aiConversationMessage({ headers: request.headers, params: { conversationId: aiMessageMatch[1] }, body: await readJsonBody(request) }));
+        return;
+      }
+      const aiFeedbackMatch = path.match(/^\/tester\/v1\/ai\/conversations\/([^/]+)\/feedback$/);
+      if (method === 'POST' && aiFeedbackMatch) {
+        sendJson(response, 200, api.aiConversationFeedback({ headers: request.headers, params: { conversationId: aiFeedbackMatch[1] }, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/developer/generate-code') {
+        sendJson(response, 200, api.aiGenerateCode({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/developer/build-integration') {
+        sendJson(response, 200, api.aiBuildIntegration({ headers: request.headers, body: await readJsonBody(request) }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/ai/admin/overview') {
+        sendJson(response, 200, api.aiAdminOverview({ headers: request.headers }));
+        return;
+      }
+      if (method === 'GET' && path === '/tester/v1/ai/admin/knowledge') {
+        sendJson(response, 200, api.aiAdminKnowledge({ headers: request.headers }));
+        return;
+      }
+      if (method === 'POST' && path === '/tester/v1/ai/admin/evaluations/run') {
+        sendJson(response, 200, await api.aiRunEvaluations({ headers: request.headers }));
         return;
       }
       if (method === 'GET' && path === '/tester/v1/account/ai/audit') {
