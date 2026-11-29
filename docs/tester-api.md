@@ -114,3 +114,15 @@ Errors are plain messages. Common cases:
 - Testnet only. No mainnet settlement and no live fiat payout are available through the sandbox.
 - Simulated settlement proves API behaviour, not production liquidity.
 - Production use still requires the platform gates stated in `docs/oruva-stellar-intents.md`: custody validation, SEC/VASP legal clearance, partner approvals, independent penetration test and founder mainnet authorization.
+
+
+## Authentication options
+
+Four sign-in and sign-up options are supported:
+
+- Master ID and Master Key: `POST /tester/v1/register`, `POST /tester/v1/signin`. API calls send `x-api-key`.
+- Email and Password: `POST /tester/v1/auth/email/register` returns an authenticator secret; finish with `POST /tester/v1/auth/email/verify-totp`. Sign in with `POST /tester/v1/auth/email/signin` using email, password and authenticator code. The authenticator is mandatory for email accounts.
+- Wallet: `POST /tester/v1/auth/wallet/challenge`, sign the message, then `POST /tester/v1/auth/wallet/verify`. Stellar, EVM and Solana wallets. No funds move.
+- Passkey: `POST /tester/v1/auth/passkey/register/options` and `/register/verify`; sign in with `/auth/passkey/options` and `/auth/passkey/verify`.
+
+Email, wallet and passkey sign-ins return a `sessionToken` sent as `x-session-token`. Account auth management: `GET /tester/v1/account/auth/methods`, `POST /tester/v1/account/auth/totp/setup`, `POST /tester/v1/account/auth/totp/verify`, `POST /tester/v1/account/auth/email/link`, `POST /tester/v1/account/auth/wallet/link`, `POST /tester/v1/account/auth/passkey/link`.

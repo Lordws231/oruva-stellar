@@ -42,7 +42,7 @@
 </nav>
 <main><div class="docs-layout"><aside class="docs-side">
   <h3>Getting Started</h3>
-  <a href="#quickstart">Quickstart</a><a href="#api-reference">Authentication</a><a href="#api-reference">Environments</a>
+  <a href="#quickstart">Quickstart</a><a href="#authentication">Authentication</a><a href="#api-reference">Environments</a>
   <h3>Core APIs</h3>
   <a href="#api-reference">API Reference</a><a href="#webhooks">Webhooks</a><a href="#sdks">SDKs</a>
   <h3>Resources</h3>
@@ -108,6 +108,18 @@ curl -X POST "$BASE/tester/v1/intents/&lt;intentId&gt;/simulate-fill" \
     <h2>SDK and evidence</h2>
     <p>The TypeScript SDK offers <code>createTesterClient({ baseUrl, apiKey })</code> with quote, submit, status, refund, simulateFill and resetSandbox. Full markdown reference: <a href="https://github.com/Lordws231/oruva-stellar/blob/main/docs/tester-api.md">docs/tester-api.md</a> and <a href="https://github.com/Lordws231/oruva-stellar/blob/main/docs/developer-quickstart.md">docs/developer-quickstart.md</a> in the repository.</p>
     <p>Testnet bond escrow instance: <code>CAXOQEOG2UVT5DJZF76NMBIZRPPVIQOKPQTBP67OTYMV2MGED7AMJU6X</code>, with settle, refund and slash evidence in <code>docs/oruva-stellar-intents.md</code>.</p>
+  </section>
+
+  <section id="authentication">
+    <h2>Authentication</h2>
+    <p>Four sign-in and sign-up options: Master ID and Master Key; Email and Password; Wallet; Passkey.</p>
+    <ul>
+      <li><strong>Master ID and Master Key:</strong> <code>POST /register</code> and <code>POST /signin</code>. API calls send the key in <code>x-api-key</code>.</li>
+      <li><strong>Email and Password:</strong> <code>POST /auth/email/register</code> returns an authenticator secret; finish with <code>POST /auth/email/verify-totp</code>. Sign in with <code>POST /auth/email/signin</code> using email, password and the authenticator code. The authenticator is mandatory for email accounts.</li>
+      <li><strong>Wallet:</strong> <code>POST /auth/wallet/challenge</code> then sign the message and call <code>POST /auth/wallet/verify</code>. Stellar, EVM and Solana wallets are supported. No funds move.</li>
+      <li><strong>Passkey:</strong> <code>POST /auth/passkey/register/options</code> and <code>POST /auth/passkey/register/verify</code> to register; <code>POST /auth/passkey/options</code> and <code>POST /auth/passkey/verify</code> to sign in.</li>
+    </ul>
+    <p>Email, wallet and passkey sign-ins return a <code>sessionToken</code> sent as <code>x-session-token</code>. Manage methods with <code>GET /account/auth/methods</code>, <code>POST /account/auth/totp/setup</code>, <code>POST /account/auth/totp/verify</code>, <code>POST /account/auth/email/link</code>, <code>POST /account/auth/wallet/link</code> and <code>POST /account/auth/passkey/link</code>, or in the wallet Profile.</p>
   </section>
 
   <section id="api-reference">

@@ -147,7 +147,7 @@
     var hash = window.location.hash;
     document.documentElement.dataset.view =
       (path.endsWith('/register') || hash === '#register') ? 'register'
-      : (path.endsWith('/signin') || hash === '#signin') ? 'signin'
+      : ((path.endsWith('/signin') || path.endsWith('/sign-in')) || hash === '#signin') ? 'signin'
       : 'home';
   })();
 </script>
@@ -306,7 +306,7 @@ x-api-key: YOUR_SANDBOX_KEY
         <div class="step"><div class="step-icon">1</div><div><h3>Declare your Intent</h3><p>User states the desired outcome. e.g. Swap 1000 USDC on Ethereum to XLM on Stellar.</p></div></div>
         <div class="step"><div class="step-icon">2</div><div><h3>Solvers Compete</h3><p>Registered solvers submit quotes. Best price &amp; route is selected in seconds.</p></div></div>
         <div class="step"><div class="step-icon">3</div><div><h3>Verified Settlement</h3><p>Settlement is executed &amp; verified on-chain. Funds delivered to destination chain.</p></div></div>
-        <div class="chains-box" id="chains">
+        <div class="chains-box" id="chainsRegister">
           <h3>Supported Chains</h3>
           <div class="pill-row">
             <span class="pill">Stellar</span><span class="pill">EVM Chains</span><span class="pill">Bitcoin</span><span class="pill">Solana</span><span class="pill">NEAR</span><span class="pill">XRP</span><span class="pill">TRON</span><span class="pill">TON</span><span class="pill">Supra</span>
@@ -915,7 +915,7 @@ x-api-key: YOUR_SANDBOX_KEY
 
   window.addEventListener('popstate', function () {
     var path = window.location.pathname;
-    showView(path.endsWith('/register') ? 'register' : path.endsWith('/signin') ? 'signin' : 'home');
+    showView(path.endsWith('/register') ? 'register' : (path.endsWith('/signin') || path.endsWith('/sign-in')) ? 'signin' : 'home');
   });
 
   document.querySelectorAll('.access-select').forEach(function (el) {
@@ -934,7 +934,7 @@ x-api-key: YOUR_SANDBOX_KEY
     var path = window.location.pathname;
     var hash = window.location.hash;
     if (path.endsWith('/register') || hash === '#register') showView('register');
-    else if (path.endsWith('/signin') || hash === '#signin') showView('signin');
+    else if ((path.endsWith('/signin') || path.endsWith('/sign-in')) || hash === '#signin') showView('signin');
     else showView('home');
     try {
       var saved = JSON.parse(

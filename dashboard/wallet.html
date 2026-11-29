@@ -195,7 +195,6 @@
       <button type="button" id="signInCaptchaRefresh" class="wide secondary">New question</button>
       <div id="signInTurnstile"></div>
       <button type="button" id="signInButton" class="wide">Sign In</button>
-      <button type="button" id="passkeyButton" class="wide secondary">Continue with a passkey</button>
       <p class="status" id="signInStatus"></p>
       <p class="sub">New here? <a href="#" id="showSignUpLink">Create your wallet account</a>. Developers: <a href="/dev">open the developer page</a>.</p>
     </div>
@@ -369,7 +368,7 @@
           <p class="sub">Agents use scoped API keys, never your Master Key. Create keys on the <a href="/dev">developer page</a> and read the <a href="docs.html">docs</a>. Agent payments stay bounded by key scopes, quote checks and sandbox caps.</p>
           <h3>Passkey device unlock</h3>
           <p class="sub">A passkey unlocks this device session. Your Master Key remains the account credential.</p>
-          <button type="button" id="createPasskeyButton" class="wide secondary">Create a passkey for this device</button>
+          <p class="sub">Passkeys are managed in Profile, where you can add a server-verified passkey.</p>
         </div>
       </div>
     </div>
@@ -731,23 +730,6 @@
   });
   el('refreshButton').addEventListener('click', function () { refresh(); });
 
-  el('createPasskeyButton').addEventListener('click', function () {
-    if (!window.PublicKeyCredential || !navigator.credentials) { el('signInStatus').textContent = 'Passkeys are not available in this browser.'; return; }
-    var s = session(); if (!s) return;
-    var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
-    navigator.credentials.create({ publicKey: { challenge: challenge, rp: { name: 'Oruva Intents' }, user: { id: new TextEncoder().encode(s.masterId), name: s.masterId, displayName: s.masterId }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { userVerification: 'preferred' } } })
-      .then(function () { localStorage.setItem('oruvaIntentsPasskeySession', JSON.stringify(s)); el('signInStatus').textContent = 'Passkey created for this device.'; })
-      .catch(function (e) { el('signInStatus').textContent = 'Passkey creation failed: ' + e.message; });
-  });
-  el('passkeyButton').addEventListener('click', function () {
-    var stored = localStorage.getItem('oruvaIntentsPasskeySession');
-    if (!stored) { el('signInStatus').textContent = 'No passkey session on this device yet. Sign in once, then create a passkey in Advanced.'; return; }
-    if (!window.PublicKeyCredential || !navigator.credentials) { el('signInStatus').textContent = 'Passkeys are not available in this browser.'; return; }
-    var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
-    navigator.credentials.get({ publicKey: { challenge: challenge, userVerification: 'preferred' } })
-      .then(function () { sessionStorage.setItem(SESSION_KEY, stored); enterApp(); })
-      .catch(function (e) { el('signInStatus').textContent = 'Passkey unlock failed: ' + e.message; });
-  });
 
   el('swapFromAsset').addEventListener('change', updateSwapMeta);
   el('swapAmount').addEventListener('input', updateSwapMeta);
